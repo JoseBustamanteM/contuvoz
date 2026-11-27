@@ -8,6 +8,7 @@
   display: block;
   height: 100%;
   min-height: 0;
+  container-type: size;
   font-family: 'Nunito', system-ui, sans-serif;
   color: $tinta;
 }
@@ -213,7 +214,6 @@ $acciones: 4.6rem;
   translate: -50% 0;
   height: 46%;
   aspect-ratio: 0.8;
-  container-type: size;
   display: grid;
   place-items: center;
   overflow: hidden;
@@ -358,6 +358,9 @@ $acciones: 4.6rem;
   }
 
   .nota__texto { display: none; }
+
+  // Cámara angosta: el mensaje de calibración más chico, para no tapar la mano.
+  .calibra__mensaje { font-size: clamp(0.85rem, 4.2cqw, 1.3rem); padding: 0.3rem 0.9rem; }
 
   // Fotos chicas: el pie en una línea para que no tape la letra.
   .polaroid .polaroid__pie { font-size: 0.6rem; white-space: nowrap; overflow: hidden; }
