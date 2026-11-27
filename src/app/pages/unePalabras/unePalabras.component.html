@@ -9,9 +9,9 @@
         @if (terminado()) {
           ¡Terminaste la ronda!
         } @else if (seleccionada()) {
-          Ahora toca el dibujo de <strong>{{ seleccionada()!.texto }}</strong>
+          Lleva <strong>{{ seleccionada()!.texto }}</strong> hasta su dibujo
         } @else {
-          Toca una palabra y después su dibujo
+          Arrastra cada palabra hasta su dibujo
         }
       </p>
     </div>
@@ -33,6 +33,13 @@
           <circle [attr.cx]="c.x1" [attr.cy]="c.y1" r="7" [attr.fill]="c.color" />
           <circle [attr.cx]="c.x2" [attr.cy]="c.y2" r="7" [attr.fill]="c.color" />
         }
+        <!-- La cuerda que el niño va tirando con el dedo. -->
+        @if (arrastre(); as a) {
+          @if (a.movido) {
+            <path class="cuerda-en-curso" [attr.d]="curva(a.x0, a.y0, a.x, a.y)" />
+            <circle class="cuerda-en-curso__punta" [attr.cx]="a.x" [attr.cy]="a.y" r="12" />
+          }
+        }
       </svg>
 
       <ul class="columna columna--palabras" aria-label="Palabras">
@@ -47,7 +54,11 @@
               [class.activa]="seleccionada()?.id === p.id"
               [disabled]="resueltas().has(p.id)"
               [attr.aria-pressed]="seleccionada()?.id === p.id"
-              (click)="tocarPalabra(p)"
+              (pointerdown)="empezarArrastre($event, p)"
+              (pointermove)="moverArrastre($event)"
+              (pointerup)="soltarArrastre($event)"
+              (pointercancel)="cancelarArrastre()"
+              (click)="alHacerClic(p)"
             >
               {{ p.texto }}
             </button>

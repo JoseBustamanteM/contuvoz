@@ -1,0 +1,34 @@
+<div class="fondo" (click)="alTocarFondo()">
+  <div
+    class="ventana"
+    [class]="'ventana--' + tipo()"
+    role="dialog"
+    aria-modal="true"
+    [attr.aria-labelledby]="idTitulo"
+    (click)="$event.stopPropagation()"
+  >
+    @if (cerrable()) {
+      <button type="button" class="ventana__cerrar" aria-label="Cerrar" (click)="cerrar.emit()">✕</button>
+    }
+
+    @if (emoji()) {
+      <span class="ventana__emoji" aria-hidden="true">{{ emoji() }}</span>
+    }
+
+    <h2 class="ventana__titulo" [id]="idTitulo">{{ titulo() }}</h2>
+    @if (detalle(); as d) {
+      <p class="ventana__detalle">{{ d }}</p>
+    }
+
+    <div class="ventana__visual"><ng-content select="[visual]" /></div>
+
+    <div class="ventana__botones">
+      <button #botonPrincipal type="button" class="boton" (click)="accionPrincipal.emit()">
+        {{ principal() }}
+      </button>
+      @if (secundario(); as s) {
+        <button type="button" class="boton boton--secundario" (click)="accionSecundaria.emit()">{{ s }}</button>
+      }
+    </div>
+  </div>
+</div>

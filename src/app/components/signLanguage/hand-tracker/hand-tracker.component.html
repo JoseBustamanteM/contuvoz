@@ -26,22 +26,21 @@
       } @else if (cargandoModelo()) {
         <!-- Mientras baja el modelo NO se muestra el reloj: todavía no cuenta. -->
         <div class="aviso">Preparando la cámara…</div>
-      } @else if (veredicto(); as v) {
-        @if (v === 'logrado') {
-          <!-- ¡Clic! Destello y la foto que sale de la cámara. -->
-          <div class="flash" aria-hidden="true"></div>
-          <div class="foto-sale" role="status">
-            <div class="foto-sale__imagen">{{ currentLevel().letter }}</div>
-            <span class="foto-sale__pie">¡Clic! ¡Lo lograste!</span>
+      } @else if (fase() === 'calibrando') {
+        <!-- Calibración: el recuadro marca el tamaño ideal de la mano. -->
+        <div class="calibra" [class.calibra--bien]="calibracion() === 'bien'">
+          <div class="calibra__marco" aria-hidden="true">
+            <span class="calibra__mano">🖐️</span>
           </div>
-        } @else {
-          <div class="casi" role="status">
-            <span class="casi__emoji" aria-hidden="true">💪</span>
-            <p class="casi__titulo">¡Casi! La {{ currentLevel().letter }} es difícil</p>
-            <p class="casi__texto">Mira la nota amarilla y prueba otra vez</p>
+          <p class="calibra__mensaje" role="status" aria-live="polite">{{ mensajeCalibracion() }}</p>
+          <div class="calibra__barra" aria-hidden="true">
+            <div class="calibra__relleno" [style.width.%]="progresoCalibracion() * 100"></div>
           </div>
-        }
-      } @else if (!testFinalizado()) {
+        </div>
+      } @else if (veredicto() === 'logrado') {
+        <!-- ¡Clic! Destello de la cámara (el resultado va en la ventana). -->
+        <div class="flash" aria-hidden="true"></div>
+      } @else if (!veredicto() && !testFinalizado()) {
         <span class="chip">Haz la <b>{{ currentLevel().letter }}</b></span>
         <span class="reloj" [style.--resto]="tiempoRestante() / SEGUNDOS" [attr.aria-label]="tiempoRestante() + ' segundos'">
           <span>{{ tiempoRestante() }}</span>
@@ -80,25 +79,52 @@
     </div>
   </aside>
 
-  <!-- La letra no avanza sola: el niño decide. Si no la logró, lo primero
-       que se le ofrece es intentarla de nuevo. -->
   <div class="acciones">
-    @if (veredicto() && !testFinalizado()) {
-      @if (veredicto() === 'no-logrado') {
-        <button #btnPrincipal type="button" class="boton" (click)="reintentarLetra()">🔄 Intentar de nuevo</button>
-        <button type="button" class="boton boton--blanco" (click)="siguienteLetra()">
-          {{ esUltimaLetra() ? 'Ver mi álbum 🏆' : 'Siguiente foto' }}
-        </button>
-      } @else {
-        <button #btnPrincipal type="button" class="boton" (click)="siguienteLetra()">
-          {{ esUltimaLetra() ? 'Ver mi álbum 🏆' : 'Siguiente foto 📷' }}
-        </button>
-      }
-    } @else {
-      <!-- Lo que ponga la página (el botón "Salir"). -->
-      <ng-content />
+    <!-- Lo que ponga la página (el botón "Salir"). -->
+    <ng-content />
+    @if (fase() === 'calibrando' && !errorCamara()) {
+      <button type="button" class="boton" (click)="comenzar()">Empezar ya ➜</button>
     }
   </div>
+
+  <!-- Resultado de cada letra en una ventana grande. La letra no avanza
+       sola: el niño decide. Si no la logró, lo primero que se le ofrece es
+       intentarla de nuevo. -->
+  @if (veredicto() && !testFinalizado()) {
+    @if (veredicto() === 'logrado') {
+      <app-ventana-resultado
+        tipo="exito"
+        emoji="📸"
+        titulo="¡Excelente, lo lograste!"
+        [detalle]="'Tu foto de la ' + currentLevel().letter + ' ya está en el álbum'"
+        [principal]="esUltimaLetra() ? 'Ver mi álbum 🏆' : 'Siguiente letra ➜'"
+        (accionPrincipal)="siguienteLetra()"
+      >
+        <div visual class="polaroid polaroid--ok foto-ventana">
+          <div class="polaroid__imagen">{{ currentLevel().letter }}</div>
+          <span class="polaroid__pie">⭐</span>
+        </div>
+      </app-ventana-resultado>
+    } @else {
+      <app-ventana-resultado
+        tipo="fallo"
+        emoji="💪"
+        titulo="¡Sigamos intentándolo, tú puedes!"
+        [detalle]="'Mira cómo se hace la ' + currentLevel().letter + ' y prueba otra vez'"
+        principal="🔄 Intentar de nuevo"
+        [secundario]="esUltimaLetra() ? 'Ver mi álbum' : 'Siguiente letra'"
+        (accionPrincipal)="reintentarLetra()"
+        (accionSecundaria)="siguienteLetra()"
+      >
+        <div visual class="nota nota--ventana">
+          <img class="nota__img" [src]="currentLevel().image"
+               [alt]="'Seña de la letra ' + currentLevel().letter + ' en lengua de señas chilena'" />
+          <b class="nota__titulo">Así es la {{ currentLevel().letter }}</b>
+          <span class="nota__texto">{{ currentLevel().description }}</span>
+        </div>
+      </app-ventana-resultado>
+    }
+  }
 
   <!-- Panel de depuración (porcentajes por vocal y medidas crudas), oculto para
        que los niños no vean los números. Para calibrar, descomentar este bloque

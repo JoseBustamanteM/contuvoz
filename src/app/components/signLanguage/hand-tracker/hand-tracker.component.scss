@@ -181,7 +181,7 @@ $acciones: 4.6rem;
   cursor: pointer;
 }
 
-// ¡Clic!: destello y la foto que aparece.
+// ¡Clic!: destello de la cámara al lograr la seña (la foto va en la ventana).
 .flash {
   position: absolute;
   inset: 0;
@@ -190,62 +190,82 @@ $acciones: 4.6rem;
   pointer-events: none;
 }
 
-.foto-sale {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  z-index: 4;
-  width: 34%;
-  padding: 3% 3% 11%;
-  translate: -50% -50%;
-  rotate: -4deg;
-  background: #fff;
-  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.3);
-  text-align: center;
-
-  &__imagen {
-    aspect-ratio: 1;
-    display: grid;
-    place-items: center;
-    background: $exito-claro;
-    color: $exito-tinta;
-    font-weight: 900;
-    font-size: calc(var(--ancho) * 0.16);
-    line-height: 1;
-  }
-
-  &__pie {
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 3%;
-    font-weight: 900;
-    font-size: clamp(0.85rem, 3cqh, 1.25rem);
-    color: $exito-tinta;
-  }
-}
-
-.casi {
+// ── Calibración de la distancia ────────────────────────────
+.calibra {
   position: absolute;
   inset: 0;
   z-index: 3;
   display: grid;
-  place-items: center;
-  align-content: center;
-  gap: 0.4rem;
-  padding: 1rem;
-  background: rgba(240, 140, 46, 0.88);
-  color: #fff;
-  text-align: center;
-
-  &__emoji { font-size: clamp(2.2rem, 11cqh, 4rem); line-height: 1; }
-  &__titulo { margin: 0; font-weight: 900; font-size: clamp(1.2rem, 5.5cqh, 2.2rem); line-height: 1.1; }
-  &__texto { margin: 0; font-weight: 800; font-size: clamp(0.95rem, 3.4cqh, 1.3rem); }
+  grid-template-rows: 1fr auto auto;
+  justify-items: center;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 4% 4% 5%;
+  pointer-events: none;
 }
+
+// Tamaño ideal de la mano: el alto del recuadro (46 %) queda entre
+// TAMANO_MIN y TAMANO_MAX (0,30-0,58 del alto visible). Va fuera del flujo
+// para que su alto se mida contra la pantalla y no contra la grilla.
+.calibra__marco {
+  position: absolute;
+  top: 10%;
+  left: 50%;
+  translate: -50% 0;
+  height: 46%;
+  aspect-ratio: 0.8;
+  display: grid;
+  place-items: center;
+  border: 5px dashed rgba(255, 255, 255, 0.9);
+  border-radius: 28px;
+  transition: border-color 0.2s ease, background 0.2s ease;
+
+  .calibra--bien & {
+    border-style: solid;
+    border-color: $exito;
+    background: rgba(63, 155, 63, 0.18);
+  }
+}
+
+.calibra__mano { font-size: clamp(2.5rem, 14cqh, 5rem); opacity: 0.45; }
+
+.calibra__mensaje {
+  margin: 0;
+  padding: 0.4rem 1.1rem;
+  border-radius: 999px;
+  background: rgba(255, 250, 240, 0.96);
+  color: $tinta;
+  font-weight: 900;
+  font-size: clamp(1rem, 4.4cqh, 1.6rem);
+  text-align: center;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.15);
+
+  .calibra--bien & { background: $exito-claro; color: $exito-tinta; }
+}
+
+.calibra__barra {
+  width: 40%;
+  height: 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.6);
+  overflow: hidden;
+}
+
+.calibra__relleno { height: 100%; background: $exito; }
+
+// Foto y nota dentro de la ventana de resultado.
+// Su tamaño sale del alto de la pantalla: la ventana tiene que caber sin scroll.
+.foto-ventana { width: clamp(5.5rem, 22vh, 9rem); rotate: -4deg; }
+.foto-ventana .polaroid__imagen { font-size: clamp(2.4rem, 10vh, 4rem); }
+.nota--ventana { width: clamp(6.5rem, 24vh, 11rem); }
+.nota--ventana .nota__titulo { font-size: clamp(0.85rem, 2.6vh, 1.05rem); }
+.nota--ventana .nota__texto { display: block; font-size: clamp(0.7rem, 2vh, 0.85rem); }
 
 // ── El álbum ───────────────────────────────────────────────
 .album {
   @include corcho;
+  // Cada foto con su propio alto: si no, se estiran al alto de la nota.
+  align-items: start;
   width: min(34cqw, calc((100cqh - #{$acciones}) * 0.95));
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -324,15 +344,21 @@ $acciones: 4.6rem;
   }
 
   .nota__texto { display: none; }
+
+  // Fotos chicas: el pie en una línea para que no tape la letra.
+  .polaroid .polaroid__pie { font-size: 0.6rem; white-space: nowrap; overflow: hidden; }
+}
+
+// Celular: en la ventana de "casi", la nota sin la descripción larga.
+@media (max-width: 480px) {
+  .nota--ventana .nota__texto { display: none; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .flash { animation: flash 0.6s ease-out both; }
-  .foto-sale { animation: foto 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
   .polaroid--ahora { animation: latido 2.4s ease-in-out infinite; }
 
   @keyframes flash { from { opacity: 1; } to { opacity: 0.25; } }
-  @keyframes foto { from { scale: 0.4; rotate: 12deg; opacity: 0; } to { scale: 1; rotate: -4deg; opacity: 1; } }
   @keyframes latido { 50% { translate: 0 -3px; } }
 }
 

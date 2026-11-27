@@ -19,3 +19,31 @@
 
   <letter-selector class="pinta__carrete" [letra]="currentLetter" (letterSelected)="onLetraCambiada($event)" />
 </div>
+
+@if (ventana(); as v) {
+  @if (v.aprobado) {
+    <app-ventana-resultado
+      tipo="exito"
+      emoji="🌟"
+      titulo="¡Excelente, lo lograste!"
+      [detalle]="'Sacaste ' + v.puntaje + '%. Ahora vamos con esta letra:'"
+      principal="¡Vamos! ✨"
+      [cerrable]="true"
+      (accionPrincipal)="cerrarVentana()"
+      (cerrar)="cerrarVentana()"
+    >
+      <span visual class="ventana-letra">{{ v.siguiente?.toLowerCase() }}</span>
+    </app-ventana-resultado>
+  } @else {
+    <app-ventana-resultado
+      tipo="fallo"
+      emoji="💪"
+      titulo="¡Sigamos intentándolo, tú puedes!"
+      [detalle]="consejo(v.puntaje)"
+      principal="✏️ Intentar de nuevo"
+      [cerrable]="true"
+      (accionPrincipal)="cerrarVentana()"
+      (cerrar)="cerrarVentana()"
+    />
+  }
+}

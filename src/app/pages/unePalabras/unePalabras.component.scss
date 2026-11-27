@@ -110,6 +110,10 @@
   pointer-events: none;
 
   path { fill: none; stroke-width: 7; stroke-linecap: round; }
+
+  // La que el niño va tirando: amarilla y punteada hasta que la suelta.
+  .cuerda-en-curso { stroke: $amarillo-sombra; stroke-width: 8; stroke-dasharray: 14 10; }
+  .cuerda-en-curso__punta { fill: $amarillo; stroke: $amarillo-sombra; stroke-width: 4; }
 }
 
 .columna {
@@ -148,6 +152,25 @@ button {
   font-size: clamp(1.1rem, 4.2vh, 2rem);
 
   &:active:not(:disabled) { transform: translateY(3px); }
+
+  position: relative;
+  touch-action: none;
+  cursor: grab;
+
+  &::after {
+    content: '';
+    position: absolute;
+    right: -11px;
+    top: 50%;
+    translate: 0 -50%;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: $amarillo;
+    box-shadow: 0 0 0 4px $madera-sombra;
+  }
+
+  &.resuelta::after { background: $exito; }
 
   &.activa { outline: 5px solid $amarillo; outline-offset: 3px; }
 

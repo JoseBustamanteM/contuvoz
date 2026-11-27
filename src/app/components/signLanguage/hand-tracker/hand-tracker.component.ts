@@ -1,8 +1,9 @@
 import {
   Component, ElementRef, ViewChild, AfterViewInit, OnDestroy,
-  signal, computed, Output, EventEmitter, viewChild, effect,
+  signal, computed, Output, EventEmitter,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { VentanaResultadoComponent } from '../../shared/ventana-resultado/ventana-resultado.component';
 import { SignLanguageService, DEBUG_SIGN } from '../../../services/signLanguage.service';
 import { DrawingUtils, HandLandmarker } from '@mediapipe/tasks-vision';
 import { Landmark, VowelLevel, ResultadoSign } from '../../../interfaces/sign-language.interface';
@@ -39,10 +40,31 @@ const MS_ATRIBUCION = 400;
 
 export type Veredicto = 'logrado' | 'no-logrado';
 
+/**
+ * Calibración de la distancia, al entrar a la actividad: antes de la primera
+ * letra el niño pone la mano abierta frente a la cámara y se le guía hasta
+ * que tenga un buen tamaño. El puntaje no depende de la distancia (las
+ * medidas se normalizan por el tamaño de la mano), pero una mano muy cerca se
+ * sale de la imagen y una muy lejos se detecta mal. Esto les recuerda, cada
+ * vez, a qué distancia ponerse.
+ *
+ * Tamaño = alto de la mano (o ancho, si es mayor) respecto de la parte de la
+ * imagen que se VE (la cámara llena la pantalla recortando los bordes).
+ * Con una cámara de notebook, 0,30-0,58 es más o menos de 35 a 60 cm.
+ */
+const TAMANO_MIN = 0.3;
+const TAMANO_MAX = 0.58;
+/** Margen del borde: más afuera que esto, la mano está cortada. */
+const MARGEN_BORDE = 0.03;
+/** Cuánto hay que mantener la mano bien puesta para empezar. */
+const MS_CALIBRACION = 1000;
+
+export type EstadoCalibracion = 'sin-mano' | 'lejos' | 'cerca' | 'cortada' | 'bien';
+
 @Component({
   selector: 'hand-tracker',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, VentanaResultadoComponent],
   templateUrl: './hand-tracker.component.html',
   styleUrls: ['./hand-tracker.component.scss'],
 })
@@ -94,10 +116,22 @@ export class HandTrackerComponent implements AfterViewInit, OnDestroy {
 
   esUltimaLetra = computed(() => this.indiceActual() === VOCALES.length - 1);
 
-  /** Al aparecer el veredicto, su botón principal ("Intentar de nuevo" o
-   *  "Siguiente") recibe el foco: con teclado o lector de pantalla no hay que buscarlo. */
-  private btnPrincipal = viewChild<ElementRef<HTMLButtonElement>>('btnPrincipal');
-  private enfocarPrincipal = effect(() => this.btnPrincipal()?.nativeElement.focus({ preventScroll: true }));
+  /** 'calibrando' hasta que la mano tiene buen tamaño (o el niño salta el paso). */
+  fase = signal<'calibrando' | 'jugando'>('calibrando');
+  calibracion = signal<EstadoCalibracion>('sin-mano');
+  /** 0 → 1 mientras la mano se mantiene bien puesta. */
+  progresoCalibracion = signal(0);
+  private inicioBien: number | null = null;
+
+  mensajeCalibracion = computed(() => {
+    switch (this.calibracion()) {
+      case 'lejos': return 'Acerca tu mano a la cámara 👉';
+      case 'cerca': return 'Aleja un poco tu mano 👈';
+      case 'cortada': return 'Pon toda tu mano dentro del cuadro';
+      case 'bien': return '¡Así está perfecto! Quédate así…';
+      default: return 'Muestra tu mano abierta a la cámara ✋';
+    }
+  });
 
   /** Mensaje de error de cámara, para mostrarlo en el HTML en vez de dejar el recuadro vacío. */
   errorCamara = signal<string | null>(null);
@@ -171,10 +205,9 @@ export class HandTrackerComponent implements AfterViewInit, OnDestroy {
         // ⚠️ Antes el cronómetro partía acá mismo. Como el modelo se descarga de un
         // CDN externo (varios MB), en una red lenta el niño perdía la letra A entera
         // sin que se evaluara un solo frame.
-        const modeloOk = await this.signService.esperarModelo();
-        if (this.destruido || !modeloOk) return;
-
-        this.iniciarLetraActual();
+        // Con el modelo listo empieza la calibración (en el bucle de render);
+        // la primera letra parte cuando la mano tiene buen tamaño.
+        await this.signService.esperarModelo();
       };
     } catch (e) {
       console.error('Error cámara', e);
@@ -186,10 +219,57 @@ export class HandTrackerComponent implements AfterViewInit, OnDestroy {
 
   /** Reintento manual de la carga del modelo, para el botón de la pantalla de error. */
   async reintentarModelo() {
-    const ok = await this.signService.reintentarCarga();
-    if (ok && !this.destruido && !this.letraCerrada && this.tiempoRestante() === SEGUNDOS_POR_LETRA) {
-      this.iniciarLetraActual();
+    // Si carga, la calibración sigue sola en el bucle de render.
+    await this.signService.reintentarCarga();
+  }
+
+  /** Termina la calibración (bien puesta o con "Empezar ya") y parte la primera letra. */
+  comenzar() {
+    if (this.fase() === 'jugando' || this.destruido) return;
+    this.fase.set('jugando');
+    this.iniciarLetraActual();
+  }
+
+  /** Mira el tamaño y la posición de la mano en la parte visible de la imagen. */
+  private calibrar(mano: Landmark[], video: HTMLVideoElement, canvas: HTMLCanvasElement) {
+    // La pantalla muestra la cámara recortada (object-fit: cover): qué
+    // fracción del ancho y del alto de la imagen se ve.
+    const aspectoVideo = video.videoWidth / video.videoHeight;
+    const aspectoPantalla = canvas.clientWidth / Math.max(1, canvas.clientHeight);
+    const anchoVisible = aspectoVideo > aspectoPantalla ? aspectoPantalla / aspectoVideo : 1;
+    const altoVisible = aspectoVideo > aspectoPantalla ? 1 : aspectoVideo / aspectoPantalla;
+    const x0 = (1 - anchoVisible) / 2;
+    const y0 = (1 - altoVisible) / 2;
+
+    // Coordenadas dentro de lo visible (0..1).
+    const xs = mano.map((p) => (p.x - x0) / anchoVisible);
+    const ys = mano.map((p) => (p.y - y0) / altoVisible);
+    const minX = Math.min(...xs), maxX = Math.max(...xs);
+    const minY = Math.min(...ys), maxY = Math.max(...ys);
+    const tamano = Math.max(maxX - minX, maxY - minY);
+
+    let estado: EstadoCalibracion = 'bien';
+    if (minX < MARGEN_BORDE || maxX > 1 - MARGEN_BORDE || minY < MARGEN_BORDE || maxY > 1 - MARGEN_BORDE) {
+      estado = tamano > TAMANO_MAX ? 'cerca' : 'cortada';
+    } else if (tamano < TAMANO_MIN) {
+      estado = 'lejos';
+    } else if (tamano > TAMANO_MAX) {
+      estado = 'cerca';
     }
+    this.actualizarCalibracion(estado);
+  }
+
+  private actualizarCalibracion(estado: EstadoCalibracion) {
+    this.calibracion.set(estado);
+    if (estado !== 'bien') {
+      this.inicioBien = null;
+      this.progresoCalibracion.set(0);
+      return;
+    }
+    this.inicioBien ??= performance.now();
+    const progreso = Math.min(1, (performance.now() - this.inicioBien) / MS_CALIBRACION);
+    this.progresoCalibracion.set(progreso);
+    if (progreso >= 1) this.comenzar();
   }
 
   private iniciarLetraActual() {
@@ -377,10 +457,13 @@ export class HandTrackerComponent implements AfterViewInit, OnDestroy {
           lineWidth: 5,
         });
 
+        // Calibrando: solo se mira el tamaño de la mano, no se puntúa.
         // Durante la pausa entre letras se sigue dibujando la mano, pero no se puntúa.
         // Se puntúa con la mano llevada a la forma de la cámara de calibración
         // (16:9): en un celular vertical, sin esto, no se reconocía ninguna seña.
-        if (!this.letraCerrada) {
+        if (this.fase() === 'calibrando') {
+          this.calibrar(raw, video, canvas);
+        } else if (!this.letraCerrada) {
           this.evaluarFrame(
             this.signService.aProporcionDeCalibracion(hand, video.videoWidth, video.videoHeight),
           );
@@ -389,6 +472,9 @@ export class HandTrackerComponent implements AfterViewInit, OnDestroy {
         this.smoothed = undefined;
         this.inicioRetencion = null;
         this.rivalCandidata = null;
+        if (this.fase() === 'calibrando' && this.signService.isModelReady()) {
+          this.actualizarCalibracion('sin-mano');
+        }
       }
 
       this.animationId = requestAnimationFrame(render);

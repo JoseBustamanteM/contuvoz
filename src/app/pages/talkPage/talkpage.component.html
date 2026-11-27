@@ -44,3 +44,20 @@
     </div>
   </section>
 </div>
+
+@if (ventanaAbierta()) {
+  <app-ventana-resultado
+    [tipo]="ventana().tipo"
+    [emoji]="ventana().emoji"
+    [titulo]="ventana().titulo"
+    [detalle]="ventana().detalle"
+    [principal]="ventana().principal"
+    [secundario]="ventana().secundario"
+    [cerrable]="true"
+    (accionPrincipal)="alPrincipalVentana()"
+    (accionSecundaria)="cerrarVentana()"
+    (cerrar)="cerrarVentana()"
+  >
+    <span visual class="ventana-vocal">{{ selectedVocal() }}</span>
+  </app-ventana-resultado>
+}

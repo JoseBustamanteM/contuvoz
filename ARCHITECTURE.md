@@ -74,12 +74,19 @@ tokens and mixins (`papel-con-marco`, `objeto-madera`, `corcho`, `boton`,
 `boton-secundario`, `burbuja`, `titulo-sobre-fondo`). User management keeps
 its own admin styling.
 
+**Result window** (`components/shared/ventana-resultado`): every activity shows
+the result of an attempt in the same large window ("¡Excelente, lo
+lograste!" / "¡Sigamos intentándolo, tú puedes!"), with a main button that
+gets the focus, an optional second one and an optional picture.
+
 - **`pages/drawPage`** + `components/drawPage/letter-tracer`: a chalkboard
   with the gecko inside; the guide letter is drawn in dashed chalk, while the
   scoring mask (same letter, same size as always) lives in a hidden canvas, so
   the score does not depend on the look. `letter-selector` is a reel with
   arrows (previous/next letter), vertical beside the board or horizontal on
-  portrait screens. Every attempt is saved.
+  portrait screens. Every attempt is saved. After a successful letter the
+  result window offers a different letter picked at random (closing it also
+  moves on); the reel still lets the child pick any letter.
 - **`pages/signLanguage`** + `components/signLanguage/hand-tracker` +
   `services/signLanguage.service.ts`: MediaPipe HandLandmarker, per-vowel scores
   from finger angles/distances, a vowel counts only if held for 800 ms with a
@@ -89,6 +96,13 @@ its own admin styling.
   note with the reference sign. A held sign "takes a photo" (flash + photo of the
   letter; no image of the child is ever kept). The end screen is the full album.
   Shared styles in `src/styles/_polaroid.scss`.
+  Every time the activity starts there is a distance check: the child shows
+  an open hand and is guided ("move closer" / "move back" / "keep the whole
+  hand inside") until the hand is 30–58 % of the visible frame for one second
+  (measured on the part of the camera image that is actually shown). Scoring
+  does not depend on distance; this keeps the hand fully visible and reminds
+  the child where to stand. "Empezar ya" skips it. Each letter's result opens
+  the result window (photo when achieved; the reference sign when not).
 - **`pages/talkPage`** + `services/vowel-detector.service.ts` (capture) +
   `services/vowel-dsp.ts` (pure analysis, tested with synthetic vowels in
   `vowel-dsp.spec.ts`). Three verdicts: correct, other vowel, or "doubtful"
@@ -96,11 +110,16 @@ its own admin styling.
   (`vocal-selector`), the gecko whose speech bubble gives the instruction and
   the result (`mascot-header`, also the microphone errors), and a giant
   round microphone whose ring shows the remaining listening time
-  (`practice-button`).
+  (`practice-button`). Each attempt opens the result window: "Siguiente"
+  goes to the next vowel, "Intentar de nuevo" listens again, and closing it
+  ("Elegir otra vocal") lets the child pick freely. It never advances alone.
 - **`pages/unePalabras`** + `interfaces/banco-palabras.ts`: rounds of 5 words
   from a 30-word bank. Words on wooden signs, pictures in round medallions;
   each matched pair gets a coloured rope (SVG, measured from the real
-  positions and redrawn on resize).
+  positions and redrawn on resize). Pairs are joined by dragging a rope with
+  the finger from the word to its picture (pointer events, for fine motor
+  practice); tapping the word and then the picture, and the keyboard, still
+  work.
 - **`services/actividades.service.ts`**: POSTs results with retry + exponential
   backoff on network/5xx errors only. `puedeGuardarProgreso` hides saving for
   roles that would get 403.

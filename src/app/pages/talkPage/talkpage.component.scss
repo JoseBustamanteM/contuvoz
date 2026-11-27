@@ -82,6 +82,21 @@
   }
 }
 
+// La vocal en grande dentro de la ventana de resultado, como un globo.
+.ventana-vocal {
+  display: grid;
+  place-items: center;
+  width: 5.5rem;
+  height: 6.4rem;
+  border-radius: 50% 50% 46% 46%;
+  background: radial-gradient(circle at 34% 28%, rgba(255, 255, 255, 0.6), transparent 32%), $amarillo;
+  box-shadow: 0 0 0 5px $madera, 0 6px 0 5px $madera-sombra;
+  color: $amarillo-tinta;
+  font-family: $fuente;
+  font-weight: 900;
+  font-size: 3.2rem;
+}
+
 @media (orientation: portrait) {
   .hablemos {
     grid-template-columns: minmax(0, 1fr);

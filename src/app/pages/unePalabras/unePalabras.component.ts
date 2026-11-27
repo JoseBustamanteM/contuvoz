@@ -31,6 +31,26 @@ interface Cuerda {
   y2: number;
 }
 
+/** La cuerda que el niño va tirando con el dedo, en px del tablero. */
+interface Arrastre {
+  palabra: PalabraBanco;
+  idPuntero: number;
+  /** Donde nace la cuerda: el borde derecho del letrero. */
+  x0: number;
+  y0: number;
+  /** Donde tocó el dedo al empezar. */
+  inicioX: number;
+  inicioY: number;
+  /** Donde está el dedo ahora. */
+  x: number;
+  y: number;
+  /** Si se movió lo suficiente para ser un arrastre (y no un toque). */
+  movido: boolean;
+}
+
+/** Cuánto hay que mover el dedo (px) para que cuente como arrastre. */
+const UMBRAL_ARRASTRE = 10;
+
 /** Una tarjeta de la columna derecha (el dibujo). */
 interface Dibujo {
   id: number;
@@ -89,6 +109,105 @@ export class UnePalabrasComponent {
 
   cuerdas = signal<Cuerda[]>([]);
   cajaCuerdas = signal('0 0 100 100');
+
+  // ── Unir con el dedo ──────────────────────────────────────
+  // Lo principal es arrastrar: el niño pone el dedo en la palabra y tira la
+  // cuerda hasta su dibujo (trabaja la motricidad). Sigue funcionando tocar
+  // la palabra y después el dibujo, para quien le cueste arrastrar, y con
+  // teclado (Enter en la palabra y en el dibujo).
+
+  arrastre = signal<Arrastre | null>(null);
+  /** El clic que el navegador manda después de un arrastre o toque con el
+   *  dedo ya se atendió en pointerup: se ignora. Los clics de teclado sí pasan. */
+  private ignorarClic = false;
+
+  /** Curva suave entre dos puntos, como las cuerdas ya unidas. */
+  curva(x1: number, y1: number, x2: number, y2: number): string {
+    const m = (x1 + x2) / 2;
+    return `M${x1} ${y1} C ${m} ${y1}, ${m} ${y2}, ${x2} ${y2}`;
+  }
+
+  empezarArrastre(evento: PointerEvent, palabra: PalabraBanco) {
+    if (this.terminado() || this.resueltas().has(palabra.id) || !evento.isPrimary) return;
+    const tablero = this.tablero()?.nativeElement;
+    const letrero = evento.currentTarget as HTMLElement;
+    if (!tablero) return;
+
+    // Captura el dedo: los movimientos siguen llegando aunque salga del letrero.
+    try {
+      letrero.setPointerCapture(evento.pointerId);
+    } catch {
+      /* algún navegador no lo permite: el arrastre igual funciona sobre el letrero */
+    }
+    const t = tablero.getBoundingClientRect();
+    const l = letrero.getBoundingClientRect();
+    this.arrastre.set({
+      palabra,
+      idPuntero: evento.pointerId,
+      x0: l.right - t.left,
+      y0: l.top + l.height / 2 - t.top,
+      inicioX: evento.clientX - t.left,
+      inicioY: evento.clientY - t.top,
+      x: evento.clientX - t.left,
+      y: evento.clientY - t.top,
+      movido: false,
+    });
+  }
+
+  moverArrastre(evento: PointerEvent) {
+    const a = this.arrastre();
+    const tablero = this.tablero()?.nativeElement;
+    if (!a || !tablero || evento.pointerId !== a.idPuntero) return;
+    const t = tablero.getBoundingClientRect();
+    const x = evento.clientX - t.left;
+    const y = evento.clientY - t.top;
+    const movido = a.movido || Math.hypot(x - a.inicioX, y - a.inicioY) > UMBRAL_ARRASTRE;
+    if (movido && !a.movido) {
+      // Empieza a tirar: la palabra queda elegida y los dibujos se ofrecen.
+      this.inicio ??= performance.now();
+      this.seleccionada.set(a.palabra);
+      this.errorEn.set(null);
+    }
+    this.arrastre.set({ ...a, x, y, movido });
+  }
+
+  soltarArrastre(evento: PointerEvent) {
+    const a = this.arrastre();
+    if (!a || evento.pointerId !== a.idPuntero) return;
+    this.arrastre.set(null);
+    this.ignorarClic = true;
+
+    if (!a.movido) {
+      // Fue un toque: el modo de tocar palabra y después dibujo.
+      this.tocarPalabra(a.palabra);
+      return;
+    }
+
+    // ¿Dónde soltó el dedo? Si fue sobre un dibujo, se intenta unir.
+    const debajo = document.elementFromPoint(evento.clientX, evento.clientY);
+    const medallon = debajo?.closest<HTMLElement>('.medallon');
+    const dibujo = medallon && this.dibujos().find((d) => String(d.id) === medallon.dataset['id']);
+    if (dibujo && !this.resueltas().has(dibujo.id)) {
+      this.seleccionada.set(a.palabra);
+      this.tocarDibujo(dibujo);
+    } else {
+      // Soltó en otro lado: la cuerda vuelve y no cuenta como error.
+      this.seleccionada.set(null);
+    }
+  }
+
+  cancelarArrastre() {
+    this.arrastre.set(null);
+  }
+
+  /** Clic en la palabra: solo los de teclado (los del dedo ya se atendieron). */
+  alHacerClic(palabra: PalabraBanco) {
+    if (this.ignorarClic) {
+      this.ignorarClic = false;
+      return;
+    }
+    this.tocarPalabra(palabra);
+  }
 
   constructor() {
     this.nuevaRonda();
