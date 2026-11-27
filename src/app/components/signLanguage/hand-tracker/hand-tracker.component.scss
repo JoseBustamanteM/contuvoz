@@ -359,7 +359,10 @@ $acciones: 4.6rem;
 
   .nota__texto { display: none; }
 
-  // Cámara angosta: el mensaje de calibración más chico, para no tapar la mano.
+  // Cámara chica: el recuadro guía más alto (su rango, en el .ts) y el
+  // mensaje de calibración más chico, para no tapar la mano.
+  .calibra { padding: 3% 3% 2%; gap: 0.3rem; }
+  .calibra__marco { top: 3%; height: 62%; }
   .calibra__mensaje { font-size: clamp(0.85rem, 4.2cqw, 1.3rem); padding: 0.3rem 0.9rem; }
 
   // Fotos chicas: el pie en una línea para que no tape la letra.

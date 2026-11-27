@@ -51,9 +51,15 @@ export type Veredicto = 'logrado' | 'no-logrado';
  * Tamaño = alto de la mano (o ancho, si es mayor) respecto de la parte de la
  * imagen que se VE (la cámara llena la pantalla recortando los bordes).
  * Con una cámara de notebook, 0,30-0,58 es más o menos de 35 a 60 cm.
+ *
+ * En pantalla vertical (celular) la cámara se ve chica, así que el recuadro
+ * guía es más alto (62 % en vez de 46 %, ver el SCSS) y el rango sube con él:
+ * el niño acerca la mano al celular. Si cambias un recuadro, mueve su rango.
  */
 const TAMANO_MIN = 0.3;
 const TAMANO_MAX = 0.58;
+const TAMANO_MIN_VERTICAL = 0.46;
+const TAMANO_MAX_VERTICAL = 0.78;
 /** Margen del borde: más afuera que esto, la mano está cortada. */
 const MARGEN_BORDE = 0.03;
 /** Cuánto hay que mantener la mano bien puesta para empezar. */
@@ -248,12 +254,18 @@ export class HandTrackerComponent implements AfterViewInit, OnDestroy {
     const minY = Math.min(...ys), maxY = Math.max(...ys);
     const tamano = Math.max(maxX - minX, maxY - minY);
 
+    // Misma regla que la @container vertical del SCSS (el host más alto que ancho).
+    const host = canvas.closest('hand-tracker') as HTMLElement | null;
+    const vertical = !!host && host.clientWidth <= host.clientHeight;
+    const minimo = vertical ? TAMANO_MIN_VERTICAL : TAMANO_MIN;
+    const maximo = vertical ? TAMANO_MAX_VERTICAL : TAMANO_MAX;
+
     let estado: EstadoCalibracion = 'bien';
     if (minX < MARGEN_BORDE || maxX > 1 - MARGEN_BORDE || minY < MARGEN_BORDE || maxY > 1 - MARGEN_BORDE) {
-      estado = tamano > TAMANO_MAX ? 'cerca' : 'cortada';
-    } else if (tamano < TAMANO_MIN) {
+      estado = tamano > maximo ? 'cerca' : 'cortada';
+    } else if (tamano < minimo) {
       estado = 'lejos';
-    } else if (tamano > TAMANO_MAX) {
+    } else if (tamano > maximo) {
       estado = 'cerca';
     }
     this.actualizarCalibracion(estado);

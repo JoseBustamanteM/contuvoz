@@ -98,7 +98,8 @@ gets the focus, an optional second one and an optional picture.
   Shared styles in `src/styles/_polaroid.scss`.
   Every time the activity starts there is a distance check: the child shows
   an open hand and is guided ("move closer" / "move back" / "keep the whole
-  hand inside") until the hand is 30–58 % of the visible frame for one second
+  hand inside") until the hand is 30–58 % of the visible frame (46–78 % on vertical screens,
+  where the guide box is bigger) for one second
   (measured on the part of the camera image that is actually shown). Scoring
   does not depend on distance; this keeps the hand fully visible and reminds
   the child where to stand. "Empezar ya" skips it. Each letter's result opens
