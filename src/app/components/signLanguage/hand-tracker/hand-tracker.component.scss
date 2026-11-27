@@ -8,7 +8,6 @@
   display: block;
   height: 100%;
   min-height: 0;
-  container-type: size;
   font-family: 'Nunito', system-ui, sans-serif;
   color: $tinta;
 }
@@ -214,8 +213,10 @@ $acciones: 4.6rem;
   translate: -50% 0;
   height: 46%;
   aspect-ratio: 0.8;
+  container-type: size;
   display: grid;
   place-items: center;
+  overflow: hidden;
   border: 5px dashed rgba(255, 255, 255, 0.9);
   border-radius: 28px;
   transition: border-color 0.2s ease, background 0.2s ease;
@@ -227,9 +228,21 @@ $acciones: 4.6rem;
   }
 }
 
-.calibra__mano { font-size: clamp(2.5rem, 14cqh, 5rem); opacity: 0.45; }
+// La mano guía ocupa todo el recuadro: es la silueta que el niño llena con
+// su mano. Al estar bien, se pone verde.
+.calibra__mano {
+  width: 88%;
+  height: 92%;
+  fill: #fff;
+  stroke: #fff;
+  opacity: 0.55;
 
+  .calibra--bien & { fill: $exito; stroke: $exito; opacity: 0.6; }
+}
+
+// El mensaje va abajo, debajo del recuadro, para no taparlo.
 .calibra__mensaje {
+  grid-row: 2;
   margin: 0;
   padding: 0.4rem 1.1rem;
   border-radius: 999px;
@@ -244,6 +257,7 @@ $acciones: 4.6rem;
 }
 
 .calibra__barra {
+  grid-row: 3;
   width: 40%;
   height: 10px;
   border-radius: 999px;

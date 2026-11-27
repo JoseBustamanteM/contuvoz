@@ -68,12 +68,28 @@
     </div>
 
   } @else {
-    <!-- Solo se llega acá al salir a mitad de camino: no hay resumen que mostrar. -->
+    <!-- Solo se llega acá al salir a mitad de camino: no hay resumen que
+         mostrar. Una tarjeta con el gecko y el álbum vacío por llenar. -->
     <div class="final">
-      <span class="final__emoji" aria-hidden="true">📷</span>
-      <h1 class="final__titulo">¡Hora de sacar fotos!</h1>
-      <p class="final__texto">Haz las 5 vocales con la mano y llena tu álbum</p>
-      <button type="button" class="boton" (click)="reiniciarEvaluacion()">Empezar</button>
+      <div class="portada">
+        <img class="portada__gecko" src="images/gecko-comunicate.webp" alt="" />
+
+        <div class="portada__texto">
+          <h1 class="portada__titulo">¡Hora de sacar fotos! <span aria-hidden="true">📷</span></h1>
+          <p class="portada__sub">Haz las 5 vocales con la mano y llena tu álbum</p>
+
+          <div class="portada__album" aria-hidden="true">
+            @for (letra of ['A', 'E', 'I', 'O', 'U']; track letra; let i = $index) {
+              <div class="polaroid" [style.--giro]="(i % 2 === 0 ? -3 : 2.5) + 'deg'">
+                <div class="polaroid__imagen">{{ letra }}</div>
+                <span class="polaroid__pie"></span>
+              </div>
+            }
+          </div>
+
+          <button type="button" class="boton" (click)="reiniciarEvaluacion()">📷 Empezar</button>
+        </div>
+      </div>
     </div>
   }
 

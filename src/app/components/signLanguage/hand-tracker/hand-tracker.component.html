@@ -30,7 +30,17 @@
         <!-- Calibración: el recuadro marca el tamaño ideal de la mano. -->
         <div class="calibra" [class.calibra--bien]="calibracion() === 'bien'">
           <div class="calibra__marco" aria-hidden="true">
-            <span class="calibra__mano">🖐️</span>
+            <!-- Silueta de mano abierta del mismo tamaño del recuadro. -->
+            <svg class="calibra__mano" viewBox="0 0 80 100" preserveAspectRatio="xMidYMid meet">
+              <g stroke-linecap="round">
+                <line x1="20" y1="64" x2="7" y2="44" stroke-width="12" />
+                <line x1="28" y1="50" x2="25" y2="13" stroke-width="12" />
+                <line x1="40" y1="48" x2="40" y2="7" stroke-width="12" />
+                <line x1="52" y1="50" x2="55" y2="12" stroke-width="12" />
+                <line x1="63" y1="56" x2="69" y2="26" stroke-width="11" />
+              </g>
+              <rect x="19" y="42" width="50" height="54" rx="20" />
+            </svg>
           </div>
           <p class="calibra__mensaje" role="status" aria-live="polite">{{ mensajeCalibracion() }}</p>
           <div class="calibra__barra" aria-hidden="true">

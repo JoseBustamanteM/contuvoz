@@ -50,6 +50,67 @@
   }
 }
 
+// ── Portada (al salir a mitad de camino) ───────────────────
+// Papel con marco de madera: el gecko a un lado y, al otro, el título, el
+// álbum vacío por llenar y el botón. En pantallas verticales, uno sobre otro.
+.portada {
+  @include papel-con-marco(10px, 28px);
+  width: min(100%, 52rem);
+  max-height: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  align-items: center;
+  gap: clamp(1rem, 3vw, 2rem);
+  padding: clamp(1rem, 4vh, 2rem) clamp(1rem, 3vw, 2rem);
+}
+
+.portada__gecko {
+  width: 100%;
+  max-height: min(42vh, 18rem);
+  object-fit: contain;
+  filter: drop-shadow(0 6px 6px rgba(0, 0, 0, 0.15));
+}
+
+.portada__texto {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(0.6rem, 2.4vh, 1.1rem);
+  min-width: 0;
+}
+
+.portada__titulo {
+  margin: 0;
+  font-weight: 900;
+  font-size: clamp(1.6rem, 6vh, 2.5rem);
+  line-height: 1.1;
+  color: $verde-sombra;
+}
+
+.portada__sub {
+  margin: 0;
+  font-weight: 800;
+  font-size: clamp(1rem, 3vh, 1.25rem);
+  color: $tinta-suave;
+}
+
+// El álbum todavía vacío: lo que el niño va a llenar.
+.portada__album {
+  @include corcho;
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.7rem;
+  padding: 1.1rem 0.9rem 0.9rem;
+
+  .polaroid .polaroid__imagen { font-size: clamp(1.2rem, 5vh, 2.2rem); }
+}
+
+@media (orientation: portrait) {
+  .portada { grid-template-columns: minmax(0, 1fr); justify-items: center; }
+  .portada__gecko { max-height: 22vh; width: auto; }
+}
+
 .album-final {
   @include corcho;
   display: grid;
