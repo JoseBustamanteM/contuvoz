@@ -11,7 +11,7 @@ import { GuardarPronunciacionDto } from './dto/guardar-pronunciacion.dto';
 
 const TIPO_PINTADO = 1;
 // ⚠️ Espejo en src/app/pages/drawPage/drawPage.component.ts.
-const UMBRAL_APROBADO = 65;
+const UMBRAL_APROBADO = 60;
 const TIPO_SIGN = 2;
 const UMBRAL_APROBADO_SIGN = 70;
 const TIPO_UNE = 4
@@ -37,9 +37,10 @@ const MAX_INTENTOS_POR_MINUTO = 40;
  * de 310/28), misma proporción, así que la dificultad es la misma.
  *
  * Pinta letras v3 (2026-11-27): se aprueba con 65 puntos (antes 80).
+ * Pinta letras v4 (2026-11-29): se aprueba con 60 puntos.
  */
 const VERSION_REGLAS = {
-  [TIPO_PINTADO]: 3,
+  [TIPO_PINTADO]: 4,
   [TIPO_SIGN]: 1,
   [TIPO_PRONUNCIACION]: 1,
   [TIPO_UNE]: 1,

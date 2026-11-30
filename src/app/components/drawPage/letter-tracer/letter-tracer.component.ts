@@ -266,8 +266,8 @@ export class LetterTracerComponent implements AfterViewInit {
 
     // Colores de tiza: se leen sobre la pizarra verde oscuro.
     if (score > 90) { status = '¡Perfecto! 🌟'; color = '#b9f6a0'; }
-    // Desde 65 aprueba (UMBRAL_APROBADO en drawPage): el mensaje no puede decir "casi".
-    else if (score >= 65) { status = '¡Muy bien! 🎉'; color = '#b9f6a0'; }
+    // Desde 60 aprueba (UMBRAL_APROBADO en drawPage): el mensaje no puede decir "casi".
+    else if (score >= 60) { status = '¡Muy bien! 🎉'; color = '#b9f6a0'; }
     else if (score > 40) { status = 'Casi: cuidado con los bordes'; color = '#ffe066'; }
     else { status = 'Inténtalo otra vez, siguiendo la letra'; color = '#ffc2b8'; }
 

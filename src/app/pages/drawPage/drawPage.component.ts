@@ -8,7 +8,7 @@ import { ActividadesService } from '../../services/actividades.service';
 import { ResultadoPintado } from '../../interfaces/actividad.interface';
 
 /** Mismo umbral que UMBRAL_APROBADO en el backend (actividades.service.ts). */
-const UMBRAL_APROBADO = 65;
+const UMBRAL_APROBADO = 60;
 
 /** Las mismas letras que ofrece el carrete. */
 const LETRAS = Array.from({ length: 26 }, (_, i) => String.fromCharCode(65 + i));
