@@ -1,13 +1,12 @@
-# Desplegar ContuVoz en una VPS (con túnel de Cloudflare)
+# Desplegar ContuVoz en una VPS (contuvoz.cl)
 
-Todo queda en la VPS: frontend, backend y base de datos. Cloudflare corre
-**también en la VPS**, así la app sigue arriba aunque apagues tu PC, y le da una
-dirección `https://…trycloudflare.com` (sin cuenta ni dominio), que es lo que
-necesitan la cámara y el micrófono.
+Todo queda en la VPS: frontend, backend y base de datos. La app se abre en
+**https://contuvoz.cl**. El HTTPS (que necesitan la cámara, el micrófono y la
+cookie de sesión) lo pone Nginx con un certificado gratuito de Let's Encrypt.
 
 ```
-Cliente ──https──▶ Cloudflare ──túnel──▶ VPS: cloudflared → Nginx ─┬─ /      → frontend (dist/)
-                                                                    └─ /api/ → NestJS (PM2) → MariaDB
+Cliente ──https──▶ VPS: Nginx ─┬─ /      → frontend (dist/)
+                               └─ /api/ → NestJS (PM2) → MariaDB
 ```
 
 ## Demo rápida desde tu PC (sin VPS)
@@ -195,10 +194,38 @@ npm run build
 scp -r dist USUARIO@IP_DE_LA_VPS:/opt/contuvoz/
 ```
 
-## 7. Nginx
+## 7. Nginx y certificado HTTPS
+
+Antes, el dominio tiene que apuntar a la VPS. En Cloudflare → DNS → Records hay
+dos registros **A** (`@` y `www`) con la IP de la VPS, en **DNS only** (nube
+gris). Comprobar: `nslookup contuvoz.cl` debe mostrar esa IP.
+
+**Certificado, una sola vez.** Nginx no arranca con nuestra configuración si el
+certificado no existe, así que primero se responde solo a la comprobación de
+Let's Encrypt:
+
+```bash
+sudo apt install -y certbot
+sudo mkdir -p /var/www/letsencrypt
+printf 'server {\n  listen 80;\n  listen [::]:80;\n  server_name contuvoz.cl www.contuvoz.cl;\n  location /.well-known/acme-challenge/ { root /var/www/letsencrypt; }\n}\n' | sudo tee /etc/nginx/sites-enabled/contuvoz-acme
+sudo nginx -t && sudo systemctl reload nginx
+sudo certbot certonly --webroot -w /var/www/letsencrypt -d contuvoz.cl -d www.contuvoz.cl
+sudo rm /etc/nginx/sites-enabled/contuvoz-acme
+```
+
+Se renueva solo (`certbot.timer`). Nginx lee el certificado nuevo al recargar,
+y de eso se encarga este archivo:
+
+```bash
+printf '#!/bin/sh\nsystemctl reload nginx\n' | sudo tee /etc/letsencrypt/renewal-hooks/deploy/recargar-nginx.sh
+sudo chmod 755 /etc/letsencrypt/renewal-hooks/deploy/recargar-nginx.sh
+```
+
+**Configuración de la app:**
 
 ```bash
 sudo cp /opt/contuvoz/deploy/nginx-seguridad.conf /etc/nginx/snippets/contuvoz-seguridad.conf
+sudo cp /opt/contuvoz/deploy/nginx-contuvoz-app.conf /etc/nginx/snippets/contuvoz-app.conf
 sudo cp /opt/contuvoz/deploy/nginx-contuvoz.conf /etc/nginx/sites-available/contuvoz
 sudo ln -sf /etc/nginx/sites-available/contuvoz /etc/nginx/sites-enabled/contuvoz
 sudo rm -f /etc/nginx/sites-enabled/default
@@ -207,18 +234,21 @@ curl -s -o /dev/null -w "%{http_code}\n" http://localhost/
 curl -s -o /dev/null -w "%{http_code}\n" http://localhost/api/auth/me
 ```
 
-Debe dar `200` y `401`.
+Debe dar `200` y `401`. Luego, lo mismo en `https://contuvoz.cl/`.
 
 `contuvoz-seguridad.conf` tiene las cabeceras de seguridad (política de
 contenido, cámara y micrófono solo para la app, etc.). La configuración
-principal lo incluye, así que **siempre se copian los dos**, también al
-actualizar. Para revisar que llegan:
+la incluye, igual que `contuvoz-app.conf` (lo que sirve la app), así que
+**siempre se copian los tres**, también al actualizar. Para revisar que llegan:
 `curl -sI http://localhost/ | grep -i content-security`.
 
 > Si la VPS **ya tiene otros sitios en Nginx**, no borres `default` sin revisar:
 > avísame y ajustamos la configuración para que convivan.
 
-## 8. Túnel de Cloudflare
+## 8. Túnel de Cloudflare (opcional)
+
+Ya no hace falta para entrar a la app. Sirve como dirección de emergencia si el
+dominio o el certificado fallan.
 
 ```bash
 sudo cp /opt/contuvoz/deploy/contuvoz-tunel.service /etc/systemd/system/
@@ -228,12 +258,12 @@ sleep 8
 journalctl -u contuvoz-tunel --no-pager | grep -o 'https://[a-z0-9-]*\.trycloudflare\.com' | tail -1
 ```
 
-El último comando imprime la dirección para el cliente. **Cambia cada vez que se
+El último comando imprime la dirección. **Cambia cada vez que se
 reinicia el túnel o la VPS**: vuelve a correr ese comando para verla.
 
 ## 9. Probar
 
-Abre la dirección del túnel en el navegador y revisa:
+Abre https://contuvoz.cl en el navegador y revisa:
 
 - [ ] Iniciar sesión con el admin del paso 5, y recargar: la sesión se mantiene.
 - [ ] Gestión de usuarios: crear un profesor y un estudiante.
@@ -254,6 +284,7 @@ otra vez y recarga:
 
 ```bash
 sudo cp /opt/contuvoz/deploy/nginx-seguridad.conf /etc/nginx/snippets/contuvoz-seguridad.conf
+sudo cp /opt/contuvoz/deploy/nginx-contuvoz-app.conf /etc/nginx/snippets/contuvoz-app.conf
 sudo cp /opt/contuvoz/deploy/nginx-contuvoz.conf /etc/nginx/sites-available/contuvoz
 sudo nginx -t && sudo systemctl reload nginx
 ```
@@ -411,6 +442,8 @@ zonas cargadas: `sudo mariadb-tzinfo-to-sql /usr/share/zoneinfo | sudo mariadb m
 | Ver si el backend está vivo | `pm2 status` |
 | Ver errores del backend | `pm2 logs contuvoz-api --lines 50` |
 | Reiniciar el backend | `pm2 restart contuvoz-api` |
+| Ver el certificado y cuándo vence | `sudo certbot certificates` |
+| Ensayar la renovación (puede tardar unos minutos) | `sudo certbot renew --dry-run` |
 | Dirección actual del túnel | `journalctl -u contuvoz-tunel --no-pager \| grep -o 'https://[a-z0-9-]*\.trycloudflare\.com' \| tail -1` |
 | Reiniciar el túnel (cambia la dirección) | `sudo systemctl restart contuvoz-tunel` |
 | Errores de Nginx | `sudo tail -n 50 /var/log/nginx/error.log` |
@@ -421,15 +454,17 @@ zonas cargadas: `sudo mariadb-tzinfo-to-sql /usr/share/zoneinfo | sudo mariadb m
 |---|---|
 | La página carga pero no se puede iniciar sesión | `pm2 logs contuvoz-api`: suele ser `DATABASE_URL` o `JWT_SECRET` en `.env` |
 | `502 Bad Gateway` | El backend no está corriendo: `pm2 status` |
-| Inicia sesión pero al recargar se sale | Se está entrando por `http://IP` en vez de la dirección `https://` del túnel (la cookie es `Secure`) |
+| Inicia sesión pero al recargar se sale | Se está entrando por `http://`: la cookie es `Secure`. Tiene que ser https://contuvoz.cl |
 | Comunícate o Hablemos no piden cámara/micrófono | Mismo motivo: tiene que ser la dirección `https://` |
+| El navegador dice que el certificado venció | `sudo certbot renew` y `systemctl status certbot.timer` |
 | `npm run build` se corta sin error ("Killed") | Falta memoria: usa la opción B del paso 6 |
 
 ## Seguridad básica
 
-- Con el túnel **no hace falta abrir el puerto 80**: Cloudflare entra desde la
-  propia VPS. Si usas firewall (`ufw`), basta con permitir SSH —
-  `sudo ufw allow OpenSSH && sudo ufw enable` — **antes de activarlo, asegúrate de
+- Puertos abiertos a internet: 443 (la app), 80 (solo redirige a https y renueva
+  el certificado) y SSH. Si usas firewall (`ufw`):
+  `sudo ufw allow OpenSSH && sudo ufw allow 'Nginx Full' && sudo ufw enable` —
+  **antes de activarlo, asegúrate de
   que `OpenSSH` quedó permitido**, o te quedarás afuera.
 - El `.env` de la VPS no se sube a git y su `JWT_SECRET` es distinto al de desarrollo.
 - Para mostrar al cliente, usa **datos ficticios**: no copies la base de desarrollo,

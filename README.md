@@ -25,7 +25,7 @@ contuvoz/
 
 ## Despliegue
 
-Para subirla a una VPS con un túnel de Cloudflare (HTTPS sin dominio), ver [DEPLOY.md](DEPLOY.md).
+Para subirla a una VPS con dominio y HTTPS (https://contuvoz.cl), ver [DEPLOY.md](DEPLOY.md).
 
 ## Requisitos
 

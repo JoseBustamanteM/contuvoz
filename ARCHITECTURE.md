@@ -503,12 +503,14 @@ sequenceDiagram
 See [DEPLOY.md](DEPLOY.md) for the step-by-step guide.
 
 ```
-Client ──https──▶ Cloudflare ──tunnel──▶ VPS
-                                          ├─ cloudflared (systemd, quick tunnel)
-                                          ├─ Nginx :80 ─┬─ /      → dist/contuvoz/browser
-                                          │             └─ /api/  → 127.0.0.1:4000
-                                          ├─ NestJS (PM2, HOST=127.0.0.1)
-                                          └─ MariaDB (local user, not root)
+Client ──https──▶ VPS (contuvoz.cl)
+                   ├─ Nginx :443 ─┬─ /      → dist/contuvoz/browser
+                   │   (Let's     └─ /api/  → 127.0.0.1:4000
+                   │   Encrypt)
+                   ├─ Nginx :80  → redirects to https
+                   ├─ NestJS (PM2, HOST=127.0.0.1)
+                   ├─ MariaDB (local user, not root)
+                   └─ cloudflared (systemd, quick tunnel; backup address only)
 ```
 
 HTTPS is required: browsers only allow camera and microphone on secure origins.
@@ -583,4 +585,4 @@ cd server-nest && npm run crear-admin
 - [ ] Ñ in the Pinta letras letter selector
 - [ ] Tune Hablemos' vowel prototypes with the measurements saved per attempt
   (`resultado_pronunciacion.f0_hz…version_detector`) and ~10 real recordings
-- [ ] Stable public URL (named Cloudflare tunnel + domain)
+- [x] Stable public URL (https://contuvoz.cl)

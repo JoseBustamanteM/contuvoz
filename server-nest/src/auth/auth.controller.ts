@@ -10,7 +10,7 @@ import type { Entorno } from '../config/entorno';
 
 @Controller('auth')
 export class AuthController {
-  /** En producción la cookie solo viaja por HTTPS (lo pone el túnel). */
+  /** En producción la cookie solo viaja por HTTPS (lo pone Nginx). */
   private readonly cookieSegura: boolean;
 
   constructor(
