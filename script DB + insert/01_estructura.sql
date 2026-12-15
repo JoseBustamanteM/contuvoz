@@ -86,9 +86,7 @@ CREATE TABLE `auditoria` (
   `ip_origen` varchar(45) DEFAULT NULL,
   PRIMARY KEY (`id_auditoria`),
   KEY `idx_auditoria_afectado_fecha` (`id_usuario_afectado`,`fecha`),
-  KEY `idx_auditoria_actor_fecha` (`id_actor`,`fecha`),
-  CONSTRAINT `auditoria_ibfk_1` FOREIGN KEY (`id_actor`) REFERENCES `usuario` (`id_usuario`),
-  CONSTRAINT `auditoria_ibfk_2` FOREIGN KEY (`id_usuario_afectado`) REFERENCES `usuario` (`id_usuario`)
+  KEY `idx_auditoria_actor_fecha` (`id_actor`,`fecha`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 

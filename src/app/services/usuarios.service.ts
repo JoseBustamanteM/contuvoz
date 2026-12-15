@@ -43,4 +43,9 @@ export class UsuariosService {
   reactivar(id: number): Observable<UsuarioListado> {
     return this.http.patch<UsuarioListado>(`${this.API}/${id}/reactivar`, {});
   }
+
+  /** Borra al usuario y sus datos para siempre (solo administradores). */
+  eliminar(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.API}/${id}`);
+  }
 }

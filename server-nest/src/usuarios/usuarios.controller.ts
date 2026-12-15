@@ -1,5 +1,5 @@
 import {
-  Controller, Get, Post, Patch, Param, Query, Body, UseGuards, ParseIntPipe, ParseEnumPipe, Ip,
+  Controller, Delete, Get, HttpCode, Post, Patch, Param, Query, Body, UseGuards, ParseIntPipe, ParseEnumPipe, Ip,
   BadRequestException,
 } from '@nestjs/common';
 import { TipoVinculo } from '@prisma/client';
@@ -98,5 +98,17 @@ export class UsuariosController {
     @Ip() ip: string,
   ) {
     return this.usuariosService.reactivar(creador, id, ip);
+  }
+
+  /** Borra al usuario y sus datos para siempre. Solo administradores. */
+  @Roles(Rol.ADMINISTRADOR, Rol.ADMIN_COLEGIO)
+  @Delete(':id')
+  @HttpCode(204)
+  async eliminar(
+    @UsuarioActual() creador: UsuarioToken,
+    @Param('id', ParseIntPipe) id: number,
+    @Ip() ip: string,
+  ): Promise<void> {
+    await this.usuariosService.eliminar(creador, id, ip);
   }
 }

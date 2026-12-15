@@ -19,6 +19,8 @@ export interface UsuarioListado {
   rol: { nomRol: string };
   /** Vínculos VIGENTES (solo viene con datos para estudiantes). */
   vinculosComoEstudiante: VinculoResumen[];
+  /** Cuánto progreso se perdería al eliminarlo. Solo viene en el listado. */
+  _count?: { actividades: number };
 }
 
 export type TipoVinculo = 'PROFESOR' | 'APODERADO';

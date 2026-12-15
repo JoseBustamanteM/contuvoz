@@ -6,6 +6,7 @@ export type AccionAuditoria =
   | 'editar_usuario'
   | 'desactivar_usuario'
   | 'reactivar_usuario'
+  | 'eliminar_usuario'
   | 'cambio_clave_propia'
   | 'crear_vinculo'
   | 'deshabilitar_vinculo'
@@ -31,8 +32,11 @@ export interface RegistroAuditoria {
  *
  * Para consultar, por ejemplo, todo lo que le pasó a un usuario:
  *   SELECT a.fecha, a.accion, a.detalle, u.primer_nombre AS quien
- *     FROM auditoria a JOIN usuario u ON u.id_usuario = a.id_actor
+ *     FROM auditoria a LEFT JOIN usuario u ON u.id_usuario = a.id_actor
  *    WHERE a.id_usuario_afectado = ? ORDER BY a.fecha DESC;
+ *
+ * Los ids no son claves foráneas: el registro se conserva aunque el usuario se
+ * elimine (por eso el LEFT JOIN), y un id nunca se vuelve a usar.
  */
 export function registrarAuditoria(
   db: PrismaClient | Prisma.TransactionClient,

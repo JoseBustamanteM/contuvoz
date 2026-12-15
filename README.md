@@ -77,6 +77,10 @@ Los scripts no incluyen usuarios. El primer administrador se crea después de co
 | `2026-11-17_actividad_demo.sql` | Columna `es_demo` en `actividad`: marca las demostraciones de los adultos (las existentes se marcan según el rol) |
 | `2026-11-17_debe_cambiar_clave.sql` | Columna `debe_cambiar_clave` en `usuario`: el adulto al que otra persona le puso la clave debe cambiarla al entrar (los usuarios existentes quedan en 0) |
 | `2026-11-17_medidas_pronunciacion.sql` | Medidas de la voz en `resultado_pronunciacion` (tono, formantes F1-F3, señal/ruido, duración y versión del detector; no el audio) para ajustar Hablemos con datos reales |
+| `2026-12-15_biblioteca_descripcion_imagen.sql` | `archivo_biblioteca`: `imagen_descripcion_url` pasa a `descripcion_imagen` (es un texto) |
+| `2026-12-15_biblioteca_sin_imagen.sql` | `archivo_biblioteca`: la imagen y el PDF son opcionales, pero debe haber al menos uno |
+| `2026-12-15_biblioteca_tema.sql` | Columna `tema` en `archivo_biblioteca` (se quita con `cambios/revertir/`) |
+| `2026-12-15_auditoria_sin_fk.sql` | Los ids de usuario de `auditoria` dejan de ser claves foráneas: el registro se conserva al eliminar un usuario |
 
 ```bash
 mariadb -u root -p nest_db < "script DB + insert/cambios/2026-10-06_vinculo_estudiante.sql"
@@ -93,6 +97,10 @@ mariadb -u root -p nest_db < "script DB + insert/cambios/2026-11-17_contacto_opc
 mariadb -u root -p nest_db < "script DB + insert/cambios/2026-11-17_actividad_demo.sql"
 mariadb -u root -p nest_db < "script DB + insert/cambios/2026-11-17_medidas_pronunciacion.sql"
 mariadb -u root -p nest_db < "script DB + insert/cambios/2026-11-17_debe_cambiar_clave.sql"
+mariadb -u root -p nest_db < "script DB + insert/cambios/2026-12-15_biblioteca_descripcion_imagen.sql"
+mariadb -u root -p nest_db < "script DB + insert/cambios/2026-12-15_biblioteca_sin_imagen.sql"
+mariadb -u root -p nest_db < "script DB + insert/cambios/2026-12-15_biblioteca_tema.sql"
+mariadb -u root -p nest_db < "script DB + insert/cambios/2026-12-15_auditoria_sin_fk.sql"
 ```
 
 Luego, en `server-nest`, `npx prisma generate`.

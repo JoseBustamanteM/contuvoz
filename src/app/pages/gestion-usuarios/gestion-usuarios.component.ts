@@ -28,7 +28,7 @@ const MS_AVISO_EXITO = 3500;
   imports: [UsuarioFormComponent, VinculosModalComponent, NgTemplateOutlet],
   templateUrl: './gestion-usuarios.component.html',
   styleUrls: ['./gestion-usuarios.component.scss'],
-  host: { '(document:keydown.escape)': 'cancelarConfirmacion()' },
+  host: { '(document:keydown.escape)': 'cancelarConfirmacion(); cancelarEliminacion()' },
 })
 export class GestionUsuariosComponent implements OnInit {
   private usuariosService = inject(UsuariosService);
@@ -58,6 +58,10 @@ export class GestionUsuariosComponent implements OnInit {
   /** Usuario al que se le va a cambiar el estado, esperando confirmación. */
   confirmando = signal<UsuarioListado | null>(null);
   cambiandoEstado = signal(false);
+
+  /** Usuario que se va a eliminar, esperando confirmación. */
+  porEliminar = signal<UsuarioListado | null>(null);
+  eliminando = signal(false);
 
   // ── Filtros ────────────────────────────────────────────
   busqueda = signal('');
@@ -173,6 +177,16 @@ export class GestionUsuariosComponent implements OnInit {
     return this.rolesQuePuedeCrear().includes(u.idRol);
   }
 
+  /** Eliminar es solo de los administradores, y nunca la propia cuenta. */
+  puedeEliminar(u: UsuarioListado): boolean {
+    const rol = this.authService.usuario()?.idRol;
+    return (
+      (rol === Rol.ADMINISTRADOR || rol === Rol.ADMIN_COLEGIO) &&
+      u.idUsuario !== this.idPropio() &&
+      this.puedeGestionar(u)
+    );
+  }
+
   esEstudiante(u: UsuarioListado) {
     return u.idRol === Rol.ESTUDIANTE;
   }
@@ -277,6 +291,32 @@ export class GestionUsuariosComponent implements OnInit {
         this.error.set(
           typeof mensaje === 'string' ? mensaje : 'No se pudo actualizar el estado del usuario.',
         );
+      },
+    });
+  }
+
+  // ── Eliminar ───────────────────────────────────────────
+  cancelarEliminacion() {
+    if (!this.eliminando()) this.porEliminar.set(null);
+  }
+
+  confirmarEliminacion() {
+    const usuario = this.porEliminar();
+    if (!usuario || this.eliminando()) return;
+
+    this.eliminando.set(true);
+    this.usuariosService.eliminar(usuario.idUsuario).subscribe({
+      next: () => {
+        this.eliminando.set(false);
+        this.porEliminar.set(null);
+        this.avisarExito(`${usuario.primerNombre} ${usuario.aPaterno} fue eliminado de la app.`);
+        this.cargarLista();
+      },
+      error: (err: HttpErrorResponse) => {
+        this.eliminando.set(false);
+        this.porEliminar.set(null);
+        const mensaje = err.error?.message;
+        this.error.set(typeof mensaje === 'string' ? mensaje : 'No se pudo eliminar al usuario.');
       },
     });
   }

@@ -57,6 +57,8 @@ const SELECT_LISTADO = {
     },
     orderBy: { fechaInicio: 'asc' },
   },
+  // Para avisar cuánto progreso se pierde antes de eliminar a alguien.
+  _count: { select: { actividades: true } },
 } as const satisfies Prisma.UsuarioSelect;
 
 /**
@@ -531,5 +533,83 @@ if (creador.idRol === Rol.ADMINISTRADOR) {
 
       return reactivado;
     });
+  }
+
+  /**
+   * Borra al usuario para siempre, con sus actividades, sesiones y vínculos.
+   * Es para cuentas creadas por error; a quien deja el colegio se le desactiva.
+   *
+   * - Los usuarios y vínculos que había creado pasan a nombre de quien elimina:
+   *   esas filas siguen siendo de otras personas.
+   * - Con recursos en la biblioteca se rechaza: borrarlos les quitaría material
+   *   a los niños sin que nadie lo notara.
+   * - La auditoría se conserva con el id, sin nombre ni RUT.
+   */
+  async eliminar(creador: UsuarioToken, idUsuario: number, ip?: string): Promise<void> {
+    if (idUsuario === creador.idUsuario) {
+      throw new BadRequestException('No puedes eliminar tu propia cuenta');
+    }
+
+    const objetivo = await this.prisma.usuario.findUnique({
+      where: { idUsuario },
+      select: { idRol: true, idColegio: true, _count: { select: { archivos: true } } },
+    });
+    if (!objetivo) throw new NotFoundException('Usuario no encontrado');
+
+    await this.verificarAlcance(creador, idUsuario, objetivo.idRol, objetivo.idColegio);
+
+    if (objetivo._count.archivos > 0) {
+      throw new ConflictException(
+        'No se puede eliminar: tiene recursos en la biblioteca. Elimínalos primero o desactiva al usuario.',
+      );
+    }
+
+    const suyas = { where: { actividad: { idUsuario } } };
+    const heredar = { creadoPor: creador.idUsuario };
+    const heredarCierre = { deshabilitadoPor: creador.idUsuario };
+
+    try {
+      await this.prisma.$transaction(async (tx) => {
+        await tx.resultadoPintado.deleteMany(suyas);
+        await tx.resultadoPronunciacion.deleteMany(suyas);
+        await tx.resultadoSign.deleteMany(suyas);
+        await tx.resultadoUnePalabras.deleteMany(suyas);
+        const { count: actividades } = await tx.actividad.deleteMany({ where: { idUsuario } });
+
+        await tx.sesionToken.deleteMany({
+          where: { OR: [{ idUsuario }, { sesion: { idUsuario } }] },
+        });
+        await tx.sesion.deleteMany({ where: { idUsuario } });
+
+        await tx.vinculoEstudiante.deleteMany({
+          where: { OR: [{ idEstudiante: idUsuario }, { idAdulto: idUsuario }] },
+        });
+        await tx.vinculoEstudiante.updateMany({ where: { creadoPor: idUsuario }, data: heredar });
+        await tx.vinculoEstudiante.updateMany({
+          where: { deshabilitadoPor: idUsuario }, data: heredarCierre,
+        });
+        await tx.usuario.updateMany({ where: { creadoPor: idUsuario }, data: heredar });
+        await tx.usuario.updateMany({
+          where: { deshabilitadoPor: idUsuario }, data: heredarCierre,
+        });
+
+        await tx.usuario.delete({ where: { idUsuario } });
+
+        await registrarAuditoria(tx, {
+          idActor: creador.idUsuario,
+          idUsuarioAfectado: idUsuario,
+          accion: 'eliminar_usuario',
+          detalle: { idRol: objetivo.idRol, idColegio: objetivo.idColegio, actividades },
+          ip,
+        });
+      });
+    } catch (error) {
+      // P2003: guardó algo justo mientras se borraba (un niño jugando). P2025:
+      // otro administrador lo eliminó a la vez. No se borró nada a medias.
+      if (error instanceof Prisma.PrismaClientKnownRequestError && ['P2003', 'P2025'].includes(error.code)) {
+        throw new ConflictException('El usuario cambió mientras se eliminaba. Inténtalo de nuevo.');
+      }
+      throw error;
+    }
   }
 }

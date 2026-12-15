@@ -146,6 +146,11 @@ gets the focus, an optional second one and an optional picture.
 - **`pages/gestion-usuarios`**: table on desktop, cards on mobile; search,
   role filter, "without guardian/teacher" filters, activate/deactivate with
   confirmation.
+- **Delete** (`DELETE /usuarios/:id`, both administrator roles, never your own
+  account): for accounts created by mistake. Removes the user's activities,
+  sessions and links; users they created pass to whoever deletes. Rejected
+  (409) while the user has library resources. `auditoria` keeps the bare id,
+  so those columns are not foreign keys.
 - **`components/gestion-usuarios/usuario-form`**: create/edit with RUT
   validation (`validators/rut.validator.ts`).
 - **`components/gestion-usuarios/vinculos-modal`** + `services/vinculos.service.ts`:

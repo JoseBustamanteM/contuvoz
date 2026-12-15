@@ -1,4 +1,4 @@
-import { ForbiddenException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { UsuariosService } from './usuarios.service';
 import { Rol } from '../enums/rol.enum';
 
@@ -109,5 +109,73 @@ describe('UsuariosService: cambio de clave obligatorio para adultos', () => {
     const { servicio, datos } = conObjetivo(Rol.APODERADO);
     await servicio.actualizar(admin, 40, { primerNombre: 'Ana' });
     expect(datos().debeCambiarClave).toBeUndefined();
+  });
+});
+
+describe('UsuariosService: eliminar', () => {
+  /** Base simulada donde el usuario 40 es el objetivo; anota qué se borró. */
+  function crear(objetivo: { idRol: Rol; idColegio?: number; archivos?: number } | null) {
+    const orden: string[] = [];
+    const tabla = (nombre: string) => ({
+      deleteMany: jest.fn(() => (orden.push(nombre), Promise.resolve({ count: 3 }))),
+      updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+      delete: jest.fn(() => (orden.push(nombre), Promise.resolve({}))),
+      create: jest.fn().mockResolvedValue({}),
+    });
+    const tx = {
+      resultadoPintado: tabla('pintado'), resultadoPronunciacion: tabla('pronunciacion'),
+      resultadoSign: tabla('sign'), resultadoUnePalabras: tabla('une'), actividad: tabla('actividad'),
+      sesionToken: tabla('token'), sesion: tabla('sesion'), vinculoEstudiante: tabla('vinculo'),
+      usuario: tabla('usuario'), auditoria: tabla('auditoria'),
+    };
+    const prisma = {
+      usuario: {
+        findUnique: jest.fn(({ where }: { where: { idUsuario: number } }) =>
+          Promise.resolve(
+            where.idUsuario !== 40
+              ? { idColegio: COLEGIO }
+              : objetivo && {
+                  idRol: objetivo.idRol,
+                  idColegio: objetivo.idColegio ?? COLEGIO,
+                  _count: { archivos: objetivo.archivos ?? 0 },
+                },
+          ),
+        ),
+      },
+      $transaction: jest.fn((fn: (t: typeof tx) => unknown) => fn(tx)),
+    };
+    return { servicio: new UsuariosService(prisma as never, {} as never), tx, orden, prisma };
+  }
+  const admin = { idUsuario: 1, idRol: Rol.ADMINISTRADOR };
+  const adminColegio = { idUsuario: 2, idRol: Rol.ADMIN_COLEGIO };
+
+  it('borra primero lo que depende del usuario y deja el registro', async () => {
+    const { servicio, tx, orden } = crear({ idRol: Rol.ESTUDIANTE });
+    await servicio.eliminar(admin, 40);
+    expect(orden).toEqual([
+      'pintado', 'pronunciacion', 'sign', 'une', 'actividad', 'token', 'sesion', 'vinculo', 'usuario',
+    ]);
+    expect(tx.usuario.delete).toHaveBeenCalledWith({ where: { idUsuario: 40 } });
+    expect(tx.auditoria.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ idActor: 1, idUsuarioAfectado: 40, accion: 'eliminar_usuario' }),
+    });
+  });
+
+  it('los usuarios que creó pasan a quien lo elimina', async () => {
+    const { servicio, tx } = crear({ idRol: Rol.PROFESOR });
+    await servicio.eliminar(adminColegio, 40);
+    expect(tx.usuario.updateMany).toHaveBeenCalledWith({ where: { creadoPor: 40 }, data: { creadoPor: 2 } });
+  });
+
+  it.each([
+    ['la propia cuenta', { idUsuario: 40, idRol: Rol.ADMINISTRADOR }, { idRol: Rol.ADMINISTRADOR }, BadRequestException],
+    ['un usuario que no existe', admin, null, NotFoundException],
+    ['alguien de otro colegio', adminColegio, { idRol: Rol.ESTUDIANTE, idColegio: 2 }, ForbiddenException],
+    ['admin. colegio → administrador', adminColegio, { idRol: Rol.ADMINISTRADOR }, ForbiddenException],
+    ['alguien con recursos en la biblioteca', admin, { idRol: Rol.PROFESOR, archivos: 2 }, ConflictException],
+  ])('rechaza: %s', async (_caso, quien, objetivo, error) => {
+    const { servicio, prisma } = crear(objetivo);
+    await expect(servicio.eliminar(quien, 40)).rejects.toBeInstanceOf(error);
+    expect(prisma.$transaction).not.toHaveBeenCalled();
   });
 });

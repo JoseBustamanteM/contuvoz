@@ -184,6 +184,10 @@
                       </button>
                     }
                   }
+                  @if (puedeEliminar(u)) {
+                    <button type="button" class="btn-icono btn-icono--peligro" (click)="porEliminar.set(u)"
+                            [attr.aria-label]="'Eliminar a ' + u.primerNombre + ' ' + u.aPaterno" title="Eliminar">🗑️</button>
+                  }
                 </td>
               </tr>
             }
@@ -234,6 +238,11 @@
                     {{ u.activo ? '⏸️ Desactivar' : '▶️ Reactivar' }}
                   </button>
                 }
+                @if (puedeEliminar(u)) {
+                  <button type="button" class="btn btn--peligro tarjeta-usuario__eliminar" (click)="porEliminar.set(u)">
+                    🗑️ Eliminar
+                  </button>
+                }
               </div>
             }
           </li>
@@ -267,6 +276,40 @@
           <button type="button" class="btn" [class.btn--peligro]="u.activo" [class.btn--primario]="!u.activo"
                   [disabled]="cambiandoEstado()" (click)="confirmarCambioEstado()">
             {{ cambiandoEstado() ? 'Guardando…' : (u.activo ? 'Sí, desactivar' : 'Sí, reactivar') }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Confirmación de eliminar -->
+  @if (porEliminar(); as u) {
+    <div class="modal-fondo" (click)="cancelarEliminacion()">
+      <div class="modal modal--chico" role="alertdialog" aria-modal="true"
+           aria-labelledby="titulo-eliminar" aria-describedby="texto-eliminar" (click)="$event.stopPropagation()">
+        <h2 id="titulo-eliminar" class="modal__titulo">
+          ¿Eliminar a {{ u.primerNombre }} {{ u.aPaterno }}?
+        </h2>
+        <div id="texto-eliminar" class="modal__texto">
+          <p>
+            {{ nombreRol[u.idRol] }} · {{ formatearRut(u.rutUsuario) }}
+          </p>
+          @if (u._count?.actividades; as n) {
+            <p class="modal__perdida">
+              También se {{ n === 1 ? 'borrará su actividad' : 'borrarán sus ' + n + ' actividades' }} y todo su progreso.
+            </p>
+          }
+          <p>
+            No se puede deshacer.
+            @if (u.activo) { Si solo quieres que no entre más, desactívalo. }
+          </p>
+        </div>
+        <div class="modal__botones">
+          <button type="button" class="btn btn--secundario" [disabled]="eliminando()"
+                  (click)="cancelarEliminacion()">Cancelar</button>
+          <button type="button" class="btn btn--peligro" [disabled]="eliminando()"
+                  (click)="confirmarEliminacion()">
+            {{ eliminando() ? 'Eliminando…' : 'Sí, eliminar' }}
           </button>
         </div>
       </div>
