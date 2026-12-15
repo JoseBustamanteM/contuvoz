@@ -1,0 +1,142 @@
+// Lector de PDF: la hoja en un marco de madera, con flechas grandes.
+@use '../../../../styles/taller' as *;
+
+:host {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.9rem;
+  font-family: $fuente;
+}
+
+.cabeza {
+  flex: none;
+  max-width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 1.2rem;
+}
+
+.volver {
+  @include boton(44px);
+  @include boton-secundario;
+  flex: none;
+  padding: 0 1.1rem;
+  font-size: 1.05rem;
+}
+
+.titulo {
+  @include papel-con-marco(5px, 1.4rem);
+  min-width: 0;
+  margin: 0 5px;
+  padding: 0.3rem 1.2rem;
+  color: $verde-sombra;
+  font-weight: 900;
+  font-size: clamp(1rem, 3.4vh, 1.5rem);
+  line-height: 1.15;
+  text-align: center;
+}
+
+.cuerpo {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  display: grid;
+  grid-template-columns: auto minmax(0, 60rem) auto;
+  justify-content: center;
+  align-items: center;
+  gap: clamp(0.8rem, 3vw, 2.5rem);
+}
+
+.marco {
+  align-self: stretch;
+  min-height: 0;
+  padding: 7px 7px 15px;
+}
+
+.hueco {
+  height: 100%;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+
+  // Agrandada: la hoja se recorre. Con "safe", si es más ancha que el hueco
+  // no se corta por la izquierda.
+  &--grande { overflow: auto; align-items: start; justify-items: safe center; }
+}
+
+canvas {
+  display: block;
+  background: #fff;
+  box-shadow: 0 0 0 7px $madera, 0 13px 0 7px $madera-sombra;
+
+  &[hidden] { display: none; }
+}
+
+.hueco--grande canvas { box-shadow: 0 0 0 1px $papel-linea; }
+
+.hoja-cargando { height: 100%; aspect-ratio: 4 / 5; max-width: 100%; border-radius: 4px; }
+
+.aviso {
+  padding: 1.2rem 1.6rem;
+  border-radius: 20px;
+  background: $papel;
+  text-align: center;
+  font-weight: 800;
+
+  p { margin: 0 0 0.9rem; }
+}
+
+.reintentar { @include boton(48px); font-size: 1.05rem; }
+
+.flecha {
+  width: 64px;
+  height: 64px;
+  border: 0;
+  border-radius: 50%;
+  background: $papel;
+  color: $tinta;
+  font-size: 1.6rem;
+  box-shadow: 0 6px 0 $madera-sombra;
+  cursor: pointer;
+
+  &:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 2px 0 $madera-sombra; }
+  &:focus-visible { outline: 4px solid $tinta; outline-offset: 3px; }
+  &:disabled { opacity: 0.35; cursor: default; }
+}
+
+.pie {
+  flex: none;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+}
+
+.cuenta {
+  padding: 0.45rem 1.1rem;
+  border-radius: 999px;
+  background: $papel;
+  color: $tinta;
+  font-weight: 900;
+}
+
+.lupa {
+  @include boton(44px);
+  @include boton-secundario;
+  padding: 0 1.1rem;
+  font-size: 1rem;
+}
+
+// En vertical las flechas van debajo, para que la hoja use todo el ancho.
+@media (max-aspect-ratio: 4/5) {
+  .cuerpo {
+    grid-template-columns: auto auto;
+    grid-template-rows: minmax(0, 1fr) auto;
+    gap: 0.9rem 2.5rem;
+  }
+  .marco { grid-column: 1 / -1; grid-row: 1; width: calc(100vw - 2rem); height: 100%; }
+}

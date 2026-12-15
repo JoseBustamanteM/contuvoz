@@ -1,0 +1,117 @@
+<div class="pagina">
+  @if (cargando()) {
+    <div class="cabeza"><span class="sk sk--pildora cabeza__cargando"></span></div>
+    <div class="tarjetas tarjetas--temas" role="status" aria-label="Cargando la biblioteca">
+      @for (t of temas; track t.clave) { <span class="sk tarjeta-cargando"></span> }
+    </div>
+  } @else if (error()) {
+    <div class="vacio">
+      <p role="alert">No pudimos cargar la biblioteca.</p>
+      <button type="button" class="boton" (click)="cargar()">Intentar otra vez</button>
+    </div>
+  } @else if (formulario()) {
+    <app-recurso-form [recurso]="editando()" [temaInicial]="claveTema()"
+                      (guardado)="alGuardar($event)" (cancelar)="cancelarFormulario()" />
+  } @else if (leyendo(); as r) {
+    <app-lector-pdf [idArchivo]="r.idArchivo" [titulo]="r.titulo" (volver)="volverAlRecurso(r)" />
+  } @else if (tema(); as t) {
+    <!-- ── Recursos de un tema ── -->
+    <div class="cabeza">
+      <button type="button" class="boton boton--papel" aria-label="Volver a los temas" (click)="verTemas()">
+        <span aria-hidden="true">◀</span><span class="solo-ancho">Temas</span>
+      </button>
+      <h1 class="titulo">{{ t.nombre }}</h1>
+      @if (puedeSubir()) { <ng-container [ngTemplateOutlet]="botonSubir" /> }
+    </div>
+
+    @if (delTema().length) {
+      <div class="estante">
+        <ul class="tarjetas tarjetas--recursos" [style.--columnas]="columnas()">
+          @for (r of visibles(); track r.idArchivo) {
+            <li>
+              <button type="button" class="tarjeta" (click)="abrir(r)">
+                <span class="tarjeta__dibujo" [class.tarjeta__dibujo--lamina]="r.tieneImagen"><app-portada [recurso]="r" /></span>
+                <span class="tarjeta__nombre"><span>{{ r.titulo }}</span></span>
+              </button>
+            </li>
+          }
+        </ul>
+        @if (paginas() > 1) {
+          <button type="button" class="flecha flecha--antes" aria-label="Recursos anteriores" (click)="pasar(-1)">◀</button>
+          <button type="button" class="flecha flecha--despues" aria-label="Más recursos" (click)="pasar(1)">▶</button>
+        }
+      </div>
+    } @else {
+      <div class="vacio">
+        <p>{{ puedeSubir() ? 'Aquí todavía no hay recursos. Sube el primero.' : 'Todavía no hay nada aquí. ¡Mira otro tema!' }}</p>
+        <img src="images/gecko-comunicate.webp" alt="" />
+      </div>
+    }
+  } @else {
+    <!-- ── Temas ── -->
+    <div class="cabeza">
+      <h1 class="titulo">¿Qué quieres ver?</h1>
+      @if (puedeSubir()) { <ng-container [ngTemplateOutlet]="botonSubir" /> }
+    </div>
+    <ul class="tarjetas tarjetas--temas">
+      @for (t of temas; track t.clave) {
+        <li>
+          <button type="button" class="tarjeta" (click)="abrirTema(t.clave)">
+            <span class="tarjeta__dibujo">
+              @if (t.img) { <img [src]="t.img" alt="" /> } @else { <span class="estrella" aria-hidden="true">⭐</span> }
+            </span>
+            <span class="tarjeta__nombre">{{ t.nombre }}</span>
+          </button>
+        </li>
+      }
+    </ul>
+  }
+</div>
+
+<ng-template #botonSubir>
+  <button type="button" class="boton" aria-label="Subir recurso" (click)="subir()">
+    <span aria-hidden="true">＋</span> <span>Subir<span class="solo-ancho"> recurso</span></span>
+  </button>
+</ng-template>
+
+<!-- ── Un recurso abierto ── -->
+@if (abierto(); as r) {
+  @if (!leyendo() && !formulario()) {
+    <dialog appVentana class="ventana" aria-labelledby="titulo-recurso" (cerrar)="verRecursos()">
+      @if (confirmando()) {
+        <div class="pregunta">
+          <h2 id="titulo-recurso">¿Eliminar «{{ r.titulo }}»?</h2>
+          <p>Los niños dejarán de verlo. No se puede deshacer.</p>
+          @if (errorEliminar(); as e) { <p class="error" role="alert">{{ e }}</p> }
+          <div class="pregunta__botones">
+            <button type="button" class="boton boton--papel" [disabled]="eliminando()" (click)="confirmando.set(false)">Cancelar</button>
+            <button type="button" class="boton boton--rojo" [disabled]="eliminando()" (click)="eliminar(r)">
+              {{ eliminando() ? 'Eliminando…' : 'Eliminar' }}
+            </button>
+          </div>
+        </div>
+      } @else {
+        <div class="recurso">
+          <figure>
+            <div class="recurso__imagen"><app-portada [recurso]="r" /></div>
+            @if (r.tieneImagen) { <figcaption aria-hidden="true">{{ r.descripcionImagen }}</figcaption> }
+          </figure>
+          <div class="recurso__datos">
+            <h2 id="titulo-recurso">{{ r.titulo }}</h2>
+            @if (r.descripcion) { <p class="recurso__descripcion">{{ r.descripcion }}</p> }
+            @if (r.tienePdf) { <button type="button" class="boton" (click)="verPdf(r)">Ver PDF</button> }
+            <button type="button" class="boton boton--papel" (click)="verRecursos()">Cerrar</button>
+            @if (r.puedeCambiar) {
+              <div class="recurso__adulto">
+                <button type="button" class="boton boton--papel boton--chico" (click)="editar(r)">Editar</button>
+                <button type="button" class="boton boton--papel boton--chico" (click)="confirmando.set(true)">Eliminar</button>
+              </div>
+            }
+          </div>
+        </div>
+      }
+    </dialog>
+  }
+}
+
+@if (aviso(); as a) { <div class="aviso" role="status">{{ a }}</div> }

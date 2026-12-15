@@ -216,35 +216,7 @@ $caida: 30px;
   &__rol { font-size: 0.72rem; font-weight: 700; color: $bosque; }
 }
 
-// ── Aviso "muy pronto" ───────────────────────────────────
-.pronto {
-  position: absolute;
-  z-index: 70;
-  top: calc(100% + 4px);
-  right: 16px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 14px 6px 6px;
-  background: #fff;
-  border: 3px solid $sol;
-  border-radius: 999px;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.15);
-  font-weight: 800;
-  font-size: 0.9rem;
-  color: $tinta-sol;
-  animation: aparecer 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
-
-  &__gecko { width: 30px; height: 30px; object-fit: contain; }
-}
-
-@keyframes aparecer {
-  from { opacity: 0; transform: translateY(-8px) scale(0.9); }
-  to { opacity: 1; transform: none; }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .pronto { animation: none; }
   .boton, .perfil, .marca__gecko { transition: none; }
 }
 
@@ -277,5 +249,4 @@ $caida: 30px;
   .boton { min-width: 48px; padding: 4px 3px; font-size: 0.64rem; }
   .perfil { padding: 4px; }
   .perfil__datos { display: none; }
-  .pronto { right: 8px; left: 8px; justify-content: center; }
 }

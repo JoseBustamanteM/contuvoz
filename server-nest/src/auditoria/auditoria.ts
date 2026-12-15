@@ -8,7 +8,10 @@ export type AccionAuditoria =
   | 'reactivar_usuario'
   | 'cambio_clave_propia'
   | 'crear_vinculo'
-  | 'deshabilitar_vinculo';
+  | 'deshabilitar_vinculo'
+  | 'subir_recurso'
+  | 'editar_recurso'
+  | 'eliminar_recurso';
 
 export interface RegistroAuditoria {
   /** Quién hizo el cambio. */

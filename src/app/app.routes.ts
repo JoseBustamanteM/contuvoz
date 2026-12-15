@@ -45,6 +45,12 @@ export const routes: Routes = [
     canActivate: [authGuard],
   },
   {
+    path: 'biblioteca',
+    loadComponent: () =>
+      import('./pages/biblioteca/biblioteca.component').then((m) => m.BibliotecaComponent),
+    canActivate: [authGuard],
+  },
+  {
     path: 'perfil',
     loadComponent: () => import('./pages/perfil/perfil.component').then((m) => m.PerfilComponent),
     canActivate: [authGuard],

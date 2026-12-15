@@ -156,6 +156,14 @@ gets the focus, an optional second one and an optional picture.
 - **`components/barra-superior`**: brand, Home, Mis logros (students), Biblioteca
   (coming soon), Usuarios, profile chip (→ `/perfil`), logout
   (`components/logout-button`).
+- **`pages/biblioteca`** + `components/biblioteca/*` +
+  `services/biblioteca.service.ts`: themes → resources (paged to fit without
+  scroll) → resource dialog → PDF reader. The place is kept in the query params
+  (`?tema=&recurso=&ver=pdf`), so the phone's back button goes one step back.
+  Files need the token, so they are downloaded with `HttpClient`. `lector-pdf`
+  draws PDFs on a canvas with pdf.js (loaded only when opening one; its worker
+  is `pdf.worker.ts`). A resource without image shows its image description;
+  `recurso-form` reminds teachers to upload one and shrinks it to 1400 px.
 - **`components/shared/aviso-modo-practica`**: notice for roles that don't save.
 - **Skeleton loading**: global `.sk` class in `src/styles.css`, used wherever data
   comes from the server. Shared admin styles in `src/styles/_gestion.scss`.
@@ -225,6 +233,20 @@ All routes live under the global prefix **`/api`** (`main.ts`).
 #### Schools — `src/colegios/`
 - `GET /api/colegios` for the admin's school selector. Geography: País → Región
   → Ciudad → Comuna → Colegio.
+
+#### Library — `src/biblioteca/`
+- `GET /api/biblioteca`, `GET /api/biblioteca/:id/imagen`, `GET …/:id/pdf`:
+  any signed-in user, only resources uploaded by someone of their own school
+  (other schools' ids answer 404).
+- `POST /api/biblioteca`, `PATCH …/:id` (multipart: texts + `imagen` ≤4 MB,
+  `pdf` ≤20 MB), `DELETE …/:id`: teachers and admins. Teachers change only their
+  own resources; admins, all of their school's. Each resource needs an image, a
+  PDF or both; uploads, edits and deletions are audited.
+- Files live in `ARCHIVOS_DIR` (default `<repo>/archivos`, outside git and the
+  web root) with random names; the type is checked by content, not extension.
+  Nginx allows 25 MB only under `/api/biblioteca`.
+- `tema` is optional by design: `cambios/revertir/2026-12-15_biblioteca_tema.sql`
+  drops the column.
 
 #### Database & Prisma
 - **Schema**: `server-nest/prisma/schema.prisma`; **SQL scripts**:
@@ -581,7 +603,7 @@ cd server-nest && npm run crear-admin
 - [ ] Teacher and guardian dashboards (backend endpoint already exists:
       `GET /api/mis-logros/estudiante/:id`)
 - [ ] Medals computed from real data (currently fixed in code)
-- [ ] Biblioteca (library) section — `archivo_biblioteca` table exists
+- [x] Biblioteca (library): images and PDFs per school
 - [ ] Ñ in the Pinta letras letter selector
 - [ ] Tune Hablemos' vowel prototypes with the measurements saved per attempt
   (`resultado_pronunciacion.f0_hz…version_detector`) and ~10 real recordings

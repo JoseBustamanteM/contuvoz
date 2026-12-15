@@ -1,0 +1,324 @@
+// Biblioteca: las mismas tarjetas del inicio, primero los temas y después los
+// recursos. Materiales y colores: src/styles/_taller.scss.
+@use '../../components/biblioteca/tarjeta' as *;
+
+$vertical: 'max-aspect-ratio: 4/5';
+
+:host { display: block; height: 100%; }
+
+.pagina {
+  // Alto libre para las tarjetas: descuenta la barra, el título y los marcos.
+  --libre: calc(100dvh - 14.5rem);
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(0.9rem, 2.6vh, 1.4rem);
+  padding: 0.75rem 1rem 1rem;
+  font-family: $fuente;
+  color: $tinta;
+
+  // El lector llena la pantalla justa: la hoja se calcula con su alto.
+  &:has(app-lector-pdf) { height: 100%; }
+}
+
+.cabeza {
+  flex: none;
+  max-width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(0.6rem, 2vw, 1.4rem);
+  min-height: 52px;
+
+  &__cargando { width: 16rem; height: 48px; }
+}
+
+.titulo {
+  @include papel-con-marco(5px, 999px);
+  margin: 0 5px;
+  padding: 0.3rem 1.5rem;
+  color: $verde-sombra;
+  font-weight: 900;
+  font-size: clamp(1.15rem, 4.4vh, 2rem);
+  line-height: 1.2;
+  text-align: center;
+}
+
+.boton {
+  @include boton(48px);
+  font-size: 1.1rem;
+
+  &--papel { @include boton-secundario; }
+  &--chico { min-height: 44px; padding: 0 1.1rem; font-size: 1rem; }
+  &--rojo {
+    background: #c8372d;
+    box-shadow: 0 6px 0 #8a1c15;
+    &:active:not(:disabled) { box-shadow: 0 2px 0 #8a1c15; }
+  }
+}
+
+// ── Tarjetas ─────────────────────────────────────────────
+.tarjetas {
+  --hueco: clamp(1.2rem, 3.6vh, 1.9rem);
+  display: grid;
+  justify-content: center;
+  gap: var(--hueco);
+  margin: 0;
+  padding: 7px 7px 15px;
+  list-style: none;
+
+  // Cuadradas: el ancho sale del alto libre (dos filas) o del ancho, lo menor.
+  &--temas {
+    --lado: clamp(7rem, min((100vw - 8rem) / 3, (var(--libre) - var(--hueco)) / 2), 17rem);
+    grid-template-columns: repeat(3, var(--lado));
+  }
+  &--recursos {
+    --lado: clamp(7rem, min((100vw - 18rem) / 4, (var(--libre) - var(--hueco)) / 2), 17rem);
+    grid-template-columns: repeat(var(--columnas), var(--lado));
+  }
+}
+
+.tarjeta {
+  @include tarjeta;
+  width: 100%;
+  aspect-ratio: 1;
+  cursor: pointer;
+  transition: transform 0.15s ease;
+
+  &:hover { transform: translateY(-3px) rotate(-0.6deg); }
+  &:active { transform: translateY(3px); }
+  &:focus-visible { outline: 4px solid $amarillo; outline-offset: 9px; }
+
+  &__dibujo {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    place-items: center;
+    padding: 5%;
+
+    &--lamina { background: $fondo-lamina; }
+
+    img { width: 100%; height: 100%; min-height: 0; object-fit: contain; }
+  }
+
+  &__nombre { @include tarjeta-nombre; font-size: min(1.35rem, 11cqi); }
+}
+
+.tarjetas--recursos .tarjeta__nombre {
+  // Dos líneas siempre reservadas: todas las franjas miden lo mismo.
+  height: 3.2em;
+  padding-block: 0.2em;
+  font-size: clamp(0.82rem, 8cqi, 1.1rem);
+
+  > span {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+  }
+}
+
+.tarjeta app-portada {
+  --letra: clamp(0.85rem, 9cqi, 1.25rem);
+
+  // En una tarjeta chica caben tres líneas.
+  @container (max-width: 150px) { --letra: 0.78rem; --lineas: 3; }
+}
+
+.estrella { font-size: 46cqi; line-height: 1; }
+
+.tarjeta-cargando { width: 100%; aspect-ratio: 1; border-radius: 20px; }
+
+.estante {
+  display: grid;
+  grid-template-columns: auto auto auto;
+  align-items: center;
+  justify-content: center;
+  gap: 0.9rem clamp(0.8rem, 2vw, 1.8rem);
+
+  .tarjetas { grid-column: 2; grid-row: 1; }
+}
+
+.flecha {
+  width: 60px;
+  height: 60px;
+  border: 0;
+  border-radius: 50%;
+  background: $papel;
+  color: $tinta;
+  font-size: 1.5rem;
+  box-shadow: 0 6px 0 $madera-sombra;
+  cursor: pointer;
+
+  &:active { transform: translateY(4px); box-shadow: 0 2px 0 $madera-sombra; }
+  &:focus-visible { outline: 4px solid $tinta; outline-offset: 3px; }
+  &--antes { grid-column: 1; grid-row: 1; }
+  &--despues { grid-column: 3; grid-row: 1; }
+}
+
+// ── Vacío y error ────────────────────────────────────────
+.vacio {
+  flex: 1;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 1.2rem;
+  text-align: center;
+
+  p {
+    @include burbuja;
+    max-width: 26rem;
+    margin: 0;
+    padding: 0.9rem 1.6rem;
+    font-weight: 800;
+    font-size: 1.3rem;
+    text-wrap: balance;
+  }
+  img { width: min(14rem, 30vh); }
+}
+
+// ── Ventana de un recurso ────────────────────────────────
+.ventana {
+  // Deja sitio al marco de madera, que se dibuja con box-shadow.
+  width: fit-content;
+  max-width: calc(100vw - 2.5rem);
+  max-height: calc(100dvh - 3rem);
+  margin: auto;
+  padding: clamp(1rem, 3vh, 1.8rem);
+  border: 0;
+  overflow: auto;
+  color: $tinta;
+  font-family: $fuente;
+  @include papel-con-marco(8px, 24px);
+
+  &::backdrop { background: rgba(30, 40, 15, 0.6); }
+
+  // Sobre el papel, un botón color papel no se distingue.
+  .boton--papel { background: $amarillo-claro; }
+
+  h2 {
+    margin: 0;
+    color: $verde-sombra;
+    font-weight: 900;
+    font-size: clamp(1.4rem, 4.6vh, 2.2rem);
+    line-height: 1.1;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+  }
+  p { margin: 0; font-weight: 700; font-size: 1.15rem; line-height: 1.35; }
+}
+
+.recurso {
+  display: grid;
+  grid-template-columns: auto minmax(14rem, 22rem);
+  align-items: center;
+  gap: 1.2rem 2.2rem;
+
+  figure { margin: 0; display: grid; justify-items: center; gap: 0.5rem; }
+  figcaption { max-width: min(44vw, 28rem); color: $tinta-suave; font-weight: 700; text-align: center; }
+
+  &__imagen {
+    width: min(44vw, 62dvh, 34rem);
+    height: min(44vw, 62dvh, 34rem);
+    padding: 0.5rem;
+    border-radius: 14px;
+    background: #fff;
+    box-shadow: inset 0 0 0 2px $papel-linea;
+
+    app-portada { --lineas: 12; --letra: clamp(1.3rem, 4.5vh, 2.1rem); }
+  }
+
+  &__datos { display: grid; justify-items: start; gap: 1rem; }
+  &__descripcion { white-space: pre-line; overflow-wrap: anywhere; }
+  &__adulto {
+    display: flex;
+    gap: 0.8rem;
+    width: 100%;
+    padding-top: 1rem;
+    border-top: 2px solid $papel-linea;
+  }
+}
+
+.pregunta {
+  max-width: 28rem;
+  display: grid;
+  justify-items: center;
+  gap: 1rem;
+  text-align: center;
+
+  &__botones { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.9rem; padding: 0.4rem 0 6px; }
+}
+
+.error { color: $error-tinta; }
+
+.aviso {
+  position: fixed;
+  z-index: 50;
+  bottom: 1.2rem;
+  left: 50%;
+  translate: -50% 0;
+  padding: 0.7rem 1.6rem;
+  border-radius: 999px;
+  background: $exito-claro;
+  color: $exito-tinta;
+  font: 900 1.1rem $fuente;
+  box-shadow: 0 0 0 4px $exito;
+}
+
+// ── Vertical: celular y tablet de pie ────────────────────
+@media ($vertical) {
+  .pagina { --libre: calc(100dvh - 15rem); }
+
+  .tarjetas {
+    --hueco: clamp(1.1rem, 2.8vh, 1.8rem);
+
+    &--temas, &--recursos {
+      --lado: clamp(7rem, min((100vw - 4rem) / 2, (var(--libre) - 2 * var(--hueco)) / 3 * 1.12), 19rem);
+      grid-template-columns: repeat(2, var(--lado));
+    }
+  }
+  .tarjeta, .tarjeta-cargando { aspect-ratio: 1.12; }
+
+  // Con flechas debajo queda menos alto.
+  .estante:has(.flecha) .tarjetas { --libre: calc(100dvh - 19.5rem); }
+  .estante { grid-template-columns: auto auto; gap: 0.7rem 2rem;
+    .tarjetas { grid-column: 1 / -1; }
+  }
+  .flecha { grid-row: 2; width: 54px; height: 54px;
+    &--antes { grid-column: 1; justify-self: end; }
+    &--despues { grid-column: 2; justify-self: start; }
+  }
+
+  .recurso { grid-template-columns: minmax(0, 1fr); justify-items: center;
+    figcaption { max-width: 100%; }
+    &__imagen { width: min(74vw, 42dvh); height: min(74vw, 42dvh); }
+    &__datos { justify-items: center; text-align: center; gap: 0.8rem; }
+    &__adulto { justify-content: center; }
+  }
+}
+
+// Celular acostado: una sola fila.
+@media (max-height: 480px) and (min-aspect-ratio: 4/5) {
+  .tarjetas {
+    &--temas {
+      --hueco: 1.1rem;
+      --lado: clamp(5rem, min((100vw - 9rem) / 6, 100dvh - 13rem), 12rem);
+      grid-template-columns: repeat(6, var(--lado));
+    }
+    &--recursos { --lado: clamp(6rem, min((100vw - 17rem) / 4, 100dvh - 13rem), 12rem); }
+  }
+}
+
+@media (max-width: 559px) {
+  .pagina { padding-inline: 0.6rem; }
+  .solo-ancho { display: none; }
+  .cabeza .boton { padding: 0 1rem; }
+  .cabeza { gap: 0.5rem; }
+  .titulo { padding-inline: 1rem; font-size: clamp(1.1rem, 5.4vw, 1.5rem); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tarjeta, .tarjeta:hover, .tarjeta:active { transition: none; transform: none; }
+}

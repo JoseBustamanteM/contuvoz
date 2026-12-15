@@ -1,0 +1,183 @@
+// Formulario para subir o editar un recurso: a la izquierda, la tarjeta tal
+// como la verán los niños; a la derecha, los datos.
+@use '../tarjeta' as *;
+
+$borde-campo: #cbb48c;
+
+:host { display: block; width: 100%; max-width: 64rem; font-family: $fuente; color: $tinta; }
+
+.form {
+  @include papel-con-marco(7px, 22px);
+  display: grid;
+  grid-template-columns: minmax(12rem, 17rem) 1fr;
+  gap: 1rem 2rem;
+  margin: 7px 7px 15px;
+  padding: clamp(0.9rem, 2.4vh, 1.5rem) 1.6rem;
+}
+
+// El <input type="file"> se esconde a la vista pero sigue recibiendo el foco.
+input[type='file'] { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+
+// ── Muestra ──────────────────────────────────────────────
+.muestra {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+
+  &__titulo { font-weight: 800; }
+  &__botones { display: flex; align-items: center; gap: 0.8rem; margin-top: 0.8rem; }
+}
+
+.tarjeta {
+  @include tarjeta;
+  width: min(100%, 15rem, 38vh);
+  aspect-ratio: 1;
+
+  &__dibujo {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    place-items: center;
+    padding: 0.6rem;
+
+    &--lamina { background: $fondo-lamina; }
+
+    img { width: 100%; height: 100%; min-height: 0; object-fit: contain; }
+  }
+
+  &__texto {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 5;
+    overflow: hidden;
+    font-weight: 900;
+    font-size: 1.05rem;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+  }
+
+  &__nombre { @include tarjeta-nombre; min-height: 2.9rem; font-size: 1rem; overflow-wrap: anywhere; }
+}
+
+.elegir {
+  @include boton(46px);
+  @include boton-secundario;
+  position: relative;
+  padding: 0 1.2rem;
+  font-size: 1rem;
+  background: $amarillo-claro;
+}
+.elegir:focus-within, .archivo__elegir:focus-within { outline: 3px solid $tinta; outline-offset: 2px; }
+
+.quitar, .archivo__elegir {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 0.4rem;
+  border: 0;
+  background: none;
+  color: $tinta;
+  font: inherit;
+  font-weight: 800;
+  text-decoration: underline;
+  cursor: pointer;
+
+  &:focus-visible { outline: 3px solid $tinta; }
+}
+
+// ── Campos ───────────────────────────────────────────────
+.campos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: clamp(0.4rem, 1.4vh, 0.8rem) 1.2rem;
+  align-content: center;
+  min-width: 0;
+
+  h1 {
+    grid-column: 1 / -1;
+    margin: 0;
+    color: $verde-sombra;
+    font-weight: 900;
+    font-size: clamp(1.3rem, 3.6vh, 1.7rem);
+    line-height: 1.1;
+  }
+
+  > label, .campo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.2rem; align-content: start; min-width: 0; font-weight: 800; }
+}
+
+.ancho, .consejo, .acciones { grid-column: 1 / -1; }
+
+.consejo {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  margin: 0;
+  padding: 0.5rem 0.9rem;
+  border-radius: 14px;
+  background: $amarillo-claro;
+  color: $amarillo-tinta;
+  font-weight: 700;
+  line-height: 1.3;
+
+  img { flex: none; width: 44px; height: 44px; object-fit: contain; }
+}
+
+input[type='text'], textarea, select, .archivo {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.45rem 0.8rem;
+  border: 2px solid $borde-campo;
+  border-radius: 12px;
+  background: #fff;
+  color: $tinta;
+  // 16px: con menos, el iPhone acerca la pantalla al tocar un campo.
+  font: 700 1rem $fuente;
+
+  &:focus-visible { outline: 3px solid $tinta; outline-offset: 1px; }
+  &::placeholder { color: #8a7560; font-weight: 400; }
+}
+
+textarea { display: block; resize: none; }
+
+.archivo {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding-block: 0;
+
+  &__nombre { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+
+.error {
+  flex: 1;
+  margin: 0;
+  padding: 0.4rem 0.9rem;
+  border-radius: 12px;
+  background: $error-claro;
+  color: $error-tinta;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.acciones { display: flex; align-items: center; justify-content: flex-end; gap: 0.9rem; padding-bottom: 6px; }
+
+.boton {
+  @include boton(48px);
+  font-size: 1.1rem;
+
+  flex: none;
+
+  &--papel { @include boton-secundario; background: $amarillo-claro; }
+}
+
+@media (max-width: 760px) {
+  .form { grid-template-columns: 1fr; padding: 1rem; }
+  .muestra { gap: 0.6rem; &__titulo { display: none; } }
+  .tarjeta { width: 10rem; }
+  .campos { grid-template-columns: 1fr; gap: 0.7rem; }
+  .acciones { flex-wrap: wrap; justify-content: center; .boton { flex: 1; padding: 0 0.8rem; } }
+  .error { flex: 1 0 100%; }
+}

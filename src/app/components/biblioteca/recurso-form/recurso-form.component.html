@@ -1,0 +1,91 @@
+<form class="form" novalidate (submit)="guardar($event)">
+  <div class="muestra">
+    <span class="muestra__titulo">Así lo verán los niños</span>
+
+    <div class="tarjeta">
+      <div class="tarjeta__dibujo" [class.tarjeta__dibujo--lamina]="hayImagen()">
+        @if (urlNueva(); as u) {
+          <img [src]="u" alt="Imagen elegida" />
+        } @else if (imagenActual(); as r) {
+          <app-portada [recurso]="r" />
+        } @else {
+          <span class="tarjeta__texto">{{ descripcionImagen() || 'Qué se ve en la imagen' }}</span>
+        }
+      </div>
+      <span class="tarjeta__nombre">{{ titulo() || 'Título' }}</span>
+    </div>
+
+    <div class="muestra__botones">
+      <label class="elegir">
+        <input type="file" accept="image/jpeg,image/png,image/webp" (change)="elegirImagen($event)" />
+        {{ preparandoImagen() ? 'Preparando…' : hayImagen() ? 'Cambiar imagen' : 'Elegir imagen' }}
+      </label>
+      @if (hayImagen()) {
+        <button type="button" class="quitar" (click)="sacarImagen()">Quitar</button>
+      }
+    </div>
+  </div>
+
+  <div class="campos">
+    <h1>{{ recurso() ? 'Editar recurso' : 'Subir recurso' }}</h1>
+
+    @if (!hayImagen()) {
+      <p class="consejo">
+        <img src="images/gecko-cara.webp" alt="" />
+        <span>Recuerda que la imagen es muy importante para los niños. Si no la subes, en su lugar
+          verán lo que escribas en «Qué se ve en la imagen».</span>
+      </p>
+    }
+
+    <label>Título
+      <input type="text" maxlength="200" [value]="titulo()" (input)="titulo.set(valor($event))" />
+    </label>
+
+    <label>Tema
+      <select (change)="elegirTema($event)">
+        <option value="" [selected]="!tema()">Sin tema (sale en Todo)</option>
+        @for (t of temas; track t.clave) {
+          <option [value]="t.clave" [selected]="t.clave === tema()">{{ t.nombre }}</option>
+        }
+      </select>
+    </label>
+
+    <label class="ancho">Qué se ve en la imagen
+      <input type="text" maxlength="500" placeholder="Una boca bien abierta, con la lengua abajo"
+             [value]="descripcionImagen()" (input)="descripcionImagen.set(valor($event))" />
+    </label>
+
+    <label>Descripción (opcional)
+      <textarea rows="2" maxlength="1000" [value]="descripcion()"
+                (input)="descripcion.set(valor($event))"></textarea>
+    </label>
+
+    <div class="campo">
+      <span>PDF (opcional, hasta {{ maxMb }} MB)</span>
+      <div class="archivo">
+        <span class="archivo__nombre">{{ hayPdf() ? nombrePdf() : 'Sin PDF' }}</span>
+        @if (hayPdf()) {
+          <button type="button" class="quitar" (click)="sacarPdf()">Quitar</button>
+        }
+        <label class="archivo__elegir">
+          <input type="file" accept="application/pdf" aria-label="Elegir PDF" (change)="elegirPdf($event)" />
+          {{ hayPdf() ? 'Cambiar' : 'Elegir' }}
+        </label>
+      </div>
+    </div>
+
+    <div class="acciones">
+      @if (error(); as e) {
+        <p class="error" role="alert">{{ e }}</p>
+      }
+      <button type="button" class="boton boton--papel" [disabled]="avance() !== null" (click)="cancelar.emit()">Cancelar</button>
+      <button type="submit" class="boton" [disabled]="avance() !== null || preparandoImagen()">
+        @if (avance() !== null) {
+          {{ avance()! < 100 ? 'Subiendo… ' + avance() + ' %' : 'Guardando…' }}
+        } @else {
+          {{ recurso() ? 'Guardar cambios' : 'Subir recurso' }}
+        }
+      </button>
+    </div>
+  </div>
+</form>

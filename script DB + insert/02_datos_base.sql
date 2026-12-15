@@ -124,6 +124,7 @@ INSERT IGNORE INTO `cambios_aplicados` (`nombre`) VALUES
   ('2026-11-17_medidas_pronunciacion.sql'),
   ('2026-11-17_debe_cambiar_clave.sql'),
   ('2026-12-15_biblioteca_descripcion_imagen.sql'),
+  ('2026-12-15_biblioteca_sin_imagen.sql'),
   ('2026-12-15_biblioteca_tema.sql');
 
 -- Dump completed

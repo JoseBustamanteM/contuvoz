@@ -4,6 +4,9 @@
 /dist
 /tmp
 /out-tsc
+
+# Archivos que suben los profesores a la biblioteca
+/archivos
 /bazel-out
 
 # Node

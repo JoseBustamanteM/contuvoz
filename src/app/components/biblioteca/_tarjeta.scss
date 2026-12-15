@@ -1,0 +1,34 @@
+// Tarjeta de la biblioteca: papel con marco de madera y el nombre en la
+// franja, igual que las del inicio. La usan los temas, los recursos y la
+// muestra del formulario.
+@forward '../../../styles/taller';
+@use '../../../styles/taller' as *;
+
+/// Detrás de una imagen: una lámina blanca se distingue del papel.
+$fondo-lamina: #e8d9ba;
+
+@mixin tarjeta {
+  @include papel-con-marco(7px, 20px);
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  color: $tinta;
+  font-family: $fuente;
+  text-align: center;
+}
+
+@mixin tarjeta-nombre {
+  flex: none;
+  display: grid;
+  place-items: center;
+  padding: 0.35rem 0.4rem 0.45rem;
+  @include madera;
+  color: #fff;
+  font-weight: 900;
+  line-height: 1.15;
+  text-shadow: 0 2px 0 $madera-sombra;
+}

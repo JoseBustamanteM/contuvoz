@@ -351,6 +351,10 @@ Cada día a las 03:30 deja un archivo `contuvoz_AAAA-MM-DD_HHMM.sql.gz` en
 `/var/backups/contuvoz` (solo root puede leerlo) y borra los de más de 14 días.
 Si la VPS estaba apagada a esa hora, lo hace al encender.
 
+También copia los PDF e imágenes de la biblioteca (`/opt/contuvoz/archivos`) a
+`/var/backups/contuvoz/archivos`. De esos hay una sola copia que va sumando los
+nuevos; lo que se elimina en la app sigue ahí hasta que lo borres a mano.
+
 Hacer uno ahora y revisar que quedó:
 
 ```bash
@@ -379,6 +383,13 @@ por semana, baja el más reciente a tu PC.
    ```
 
 3. De vuelta en la VPS, borra la copia: `rm ~/contuvoz_respaldo.sql.gz`.
+
+La base no incluye los PDF e imágenes de la biblioteca. Para bajarlos, haz lo
+mismo con este archivo en vez del anterior:
+
+```bash
+sudo tar -czf ~/contuvoz_archivos.tar.gz -C /var/backups/contuvoz archivos && sudo chown "$USER" ~/contuvoz_archivos.tar.gz
+```
 
 Guárdalo en un lugar privado: tiene RUTs, nombres y correos. No lo subas a git
 ni a carpetas compartidas.
@@ -412,6 +423,13 @@ pm2 start contuvoz-api
 
 El `systemctl start` de la segunda línea guarda primero el estado actual, por si
 hay que volver atrás.
+
+Si además se perdieron los PDF e imágenes de la biblioteca:
+
+```bash
+sudo mkdir -p /opt/contuvoz/archivos
+sudo cp -au /var/backups/contuvoz/archivos/. /opt/contuvoz/archivos/
+```
 
 ## Zona horaria
 

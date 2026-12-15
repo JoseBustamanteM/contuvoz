@@ -9,6 +9,7 @@ import { UsuariosModule } from './usuarios/usuarios.module';
 import { ColegiosModule } from './colegios/colegios.module';
 import { VinculosModule } from './vinculos/vinculos.module';
 import { MisLogrosModule } from './mis-logros/mis-logros.module';
+import { BibliotecaModule } from './biblioteca/biblioteca.module';
 import { validarEntorno } from './config/entorno';
 
 @Module({
@@ -23,6 +24,7 @@ import { validarEntorno } from './config/entorno';
      ColegiosModule,
     VinculosModule,
     MisLogrosModule,
+    BibliotecaModule,
   ],
 })
 export class AppModule {}

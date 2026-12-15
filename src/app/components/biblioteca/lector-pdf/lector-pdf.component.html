@@ -1,0 +1,36 @@
+<div class="cabeza">
+  <button type="button" class="volver" (click)="volver.emit()"><span aria-hidden="true">◀</span> Volver</button>
+  <h1 class="titulo">{{ titulo() }}</h1>
+</div>
+
+<div class="cuerpo">
+  <button type="button" class="flecha flecha--antes" aria-label="Página anterior"
+          [disabled]="pagina() <= 1" (click)="mover(-1)">◀</button>
+
+  <div class="marco">
+    <div #hueco class="hueco" [class.hueco--grande]="grande()">
+      @if (error()) {
+        <div class="aviso" role="alert">
+          <p>No pudimos abrir este PDF.</p>
+          <button type="button" class="reintentar" (click)="abrir(idArchivo())">Intentar otra vez</button>
+        </div>
+      } @else if (!dibujada()) {
+        <span class="sk sk--claro hoja-cargando" role="status" aria-label="Abriendo el PDF"></span>
+      }
+      <canvas #lienzo [hidden]="!dibujada() || error()" role="img"
+              [attr.aria-label]="titulo() + ', página ' + pagina() + ' de ' + total()"></canvas>
+    </div>
+  </div>
+
+  <button type="button" class="flecha flecha--despues" aria-label="Página siguiente"
+          [disabled]="pagina() >= total()" (click)="mover(1)">▶</button>
+</div>
+
+<div class="pie">
+  @if (total()) {
+    <span class="cuenta" aria-live="polite">Página {{ pagina() }} de {{ total() }}</span>
+    <button type="button" class="lupa" [attr.aria-pressed]="grande()" (click)="grande.set(!grande())">
+      <span aria-hidden="true">🔍</span> {{ grande() ? 'Ver entera' : 'Agrandar' }}
+    </button>
+  }
+</div>

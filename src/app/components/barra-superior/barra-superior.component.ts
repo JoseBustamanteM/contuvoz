@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { filter, map } from 'rxjs';
@@ -8,8 +8,6 @@ import { NOMBRE_ROL, Rol } from '../../interfaces/rol.enum';
 
 /** Roles que ven "Usuarios": los mismos que deja pasar rolGuard. */
 const ROLES_GESTION: readonly number[] = [Rol.ADMINISTRADOR, Rol.ADMIN_COLEGIO, Rol.PROFESOR];
-
-const MS_AVISO_PRONTO = 2200;
 
 @Component({
   selector: 'app-barra-superior',
@@ -51,15 +49,4 @@ export class BarraSuperiorComponent {
     const u = this.usuario();
     return u ? (NOMBRE_ROL[u.idRol] ?? u.rol.nomRol) : '';
   });
-
-  /** La biblioteca todavía no tiene página: en vez de un botón que no hace
-   *  nada, el gecko avisa que viene pronto. */
-  avisoPronto = signal<string | null>(null);
-  private timerPronto?: ReturnType<typeof setTimeout>;
-
-  pronto(seccion: string) {
-    this.avisoPronto.set(`¡${seccion} llega muy pronto!`);
-    clearTimeout(this.timerPronto);
-    this.timerPronto = setTimeout(() => this.avisoPronto.set(null), MS_AVISO_PRONTO);
-  }
 }

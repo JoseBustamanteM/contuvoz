@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Respaldo diario de la base de ContuVoz.
+# Respaldo diario de la base de ContuVoz y de los archivos de la biblioteca.
 #
 # Lo ejecuta el timer contuvoz-respaldo (ver DEPLOY.md, "Respaldos"). También
 # se puede correr a mano:  sudo bash /opt/contuvoz/deploy/respaldo.sh
@@ -12,6 +12,8 @@ set -euo pipefail
 BASE="${BASE:-contuvoz}"
 CARPETA="${CARPETA:-/var/backups/contuvoz}"
 DIAS_A_GUARDAR="${DIAS_A_GUARDAR:-14}"
+# PDF e imágenes de la biblioteca (ARCHIVOS_DIR del backend).
+ARCHIVOS="${ARCHIVOS:-$(cd "$(dirname "$0")/.." && pwd)/archivos}"
 
 # Los respaldos tienen datos de niños: solo root puede leerlos.
 umask 077
@@ -37,5 +39,13 @@ fi
 mv "$TEMPORAL" "$DESTINO"
 
 find "$CARPETA" -name "${BASE}_*.sql.gz" -type f -mtime +"$DIAS_A_GUARDAR" -delete
+
+# Biblioteca: una sola copia, a la que se suman los archivos nuevos. Los nombres
+# no se repiten y un archivo nunca cambia, así que copiarlos todos cada día
+# llenaría el disco sin ganar nada. Lo eliminado en la app sigue en la copia.
+if [ -d "$ARCHIVOS" ]; then
+  mkdir -p "$CARPETA/archivos"
+  cp -au "$ARCHIVOS/." "$CARPETA/archivos/"
+fi
 
 echo "✔ Respaldo listo: $DESTINO ($(du -h "$DESTINO" | cut -f1))"

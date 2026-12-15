@@ -1,0 +1,31 @@
+@use '../../../../styles/taller' as *;
+
+:host {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 0;
+  width: 100%;
+  height: 100%;
+}
+
+img { width: 100%; height: 100%; min-height: 0; object-fit: contain; }
+
+.sk { width: 70%; height: 100%; }
+
+// Una hoja con el texto: se corta con puntos suspensivos si no cabe.
+.texto {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--lineas, 4);
+  overflow: hidden;
+  max-height: 100%;
+  // Sin relleno vertical: ahí asomaría la línea que se corta.
+  padding: 0 0.5rem;
+  color: $tinta;
+  font-weight: 900;
+  font-size: var(--letra, 1rem);
+  line-height: 1.2;
+  text-align: center;
+  overflow-wrap: anywhere;
+}

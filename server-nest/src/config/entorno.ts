@@ -11,6 +11,8 @@
 // Si falta algo obligatorio o tiene un formato inválido, el backend NO arranca
 // y el error dice qué variable revisar.
 
+import * as path from 'node:path';
+
 export interface Entorno {
   DATABASE_URL: string;
   JWT_SECRET: string;
@@ -25,7 +27,13 @@ export interface Entorno {
   /** Vida máxima de una sesión desde el login, aunque se siga renovando. */
   SESION_MAX_DIAS: number;
   ZONA_HORARIA: string;
+  /** Carpeta de los PDF e imágenes de la biblioteca. */
+  ARCHIVOS_DIR: string;
 }
+
+/** `archivos/` en la raíz del proyecto (fuera de git). deploy/respaldo.sh
+ *  respalda esa misma carpeta: si se cambia una, cambiar la otra. */
+const ARCHIVOS_POR_DEFECTO = path.resolve(__dirname, '..', '..', '..', 'archivos');
 
 const LARGO_MINIMO_SECRETO = 32;
 
@@ -83,6 +91,7 @@ export function validarEntorno(crudo: Record<string, unknown>): Entorno {
     REFRESH_TOKEN_DIAS: entero('REFRESH_TOKEN_DIAS', crudo.REFRESH_TOKEN_DIAS, 7, errores),
     SESION_MAX_DIAS: entero('SESION_MAX_DIAS', crudo.SESION_MAX_DIAS, 30, errores),
     ZONA_HORARIA: zonaHoraria,
+    ARCHIVOS_DIR: path.resolve(texto(crudo.ARCHIVOS_DIR, ARCHIVOS_POR_DEFECTO)),
   };
 
   if (entorno.SESION_MAX_DIAS < entorno.REFRESH_TOKEN_DIAS) {

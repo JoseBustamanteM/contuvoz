@@ -28,12 +28,12 @@
         </a>
       }
 
-      <button type="button" class="boton" (click)="pronto('La biblioteca')" title="Biblioteca (muy pronto)">
+      <a routerLink="/biblioteca" routerLinkActive="boton--activo" class="boton" title="Biblioteca">
         <svg class="boton__icono" viewBox="0 0 24 24" aria-hidden="true">
           <path d="M3 5.5A2.5 2.5 0 0 1 5.5 3H10a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H5.500A2.5 2.5 0 0 1 3 18.5zM13 4a1 1 0 0 1 1-1h4.5A2.5 2.5 0 0 1 21 5.5v13a2.5 2.5 0 0 1-2.5 2.5H14a1 1 0 0 1-1-1z"/>
         </svg>
         <span class="boton__texto">Biblioteca</span>
-      </button>
+      </a>
 
       @if (puedeGestionar()) {
         <a routerLink="/gestion-usuarios" routerLinkActive="boton--activo" class="boton" title="Gestión de usuarios">
@@ -57,11 +57,4 @@
       <app-logout-button />
     </nav>
   </header>
-
-  @if (avisoPronto(); as aviso) {
-    <div class="pronto" role="status">
-      <img src="images/gecko-cara.webp" alt="" class="pronto__gecko" />
-      {{ aviso }}
-    </div>
-  }
 }

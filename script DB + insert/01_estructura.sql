@@ -56,15 +56,16 @@ CREATE TABLE `archivo_biblioteca` (
   `titulo_archivo` varchar(200) NOT NULL,
   `descripcion_archivo` text DEFAULT NULL,
   `tema` varchar(30) DEFAULT NULL COMMENT 'NULL = sin tema',
-  `ruta_archivo_url` varchar(500) NOT NULL,
+  `ruta_archivo_url` varchar(500) DEFAULT NULL COMMENT 'Nombre del PDF en archivos/',
   `tipo_archivo` varchar(50) NOT NULL,
   `fecha_subido` datetime NOT NULL DEFAULT current_timestamp(),
   `id_usuario` int(11) NOT NULL,
-  `imagen_url` varchar(500) NOT NULL,
+  `imagen_url` varchar(500) DEFAULT NULL COMMENT 'Nombre de la imagen en archivos/',
   `descripcion_imagen` varchar(500) NOT NULL COMMENT 'Texto: qué se ve en la imagen',
   PRIMARY KEY (`id_archivo`),
   KEY `idx_archivo_usuario` (`id_usuario`),
-  CONSTRAINT `archivo_biblioteca_ibfk_1` FOREIGN KEY (`id_usuario`) REFERENCES `usuario` (`id_usuario`) ON UPDATE CASCADE
+  CONSTRAINT `archivo_biblioteca_ibfk_1` FOREIGN KEY (`id_usuario`) REFERENCES `usuario` (`id_usuario`) ON UPDATE CASCADE,
+  CONSTRAINT `chk_archivo_contenido` CHECK (`ruta_archivo_url` IS NOT NULL OR `imagen_url` IS NOT NULL)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
