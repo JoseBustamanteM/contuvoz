@@ -111,6 +111,7 @@
 }
 
 .btn-icono {
+  vertical-align: middle; // el dibujo SVG y los emojis, a la misma altura
   width: 40px;
   height: 40px;
   border: none;
@@ -355,6 +356,8 @@
   .persona__nombre, .mono, td { color: #9ca3af; }
   .avatar { filter: grayscale(1); opacity: 0.6; }
 }
+
+.icono-estado { width: 1.35em; height: 1.35em; vertical-align: -0.3em; flex-shrink: 0; }
 
 // ── Lista (celular) ──────────────────────────────────────
 .lista-movil {

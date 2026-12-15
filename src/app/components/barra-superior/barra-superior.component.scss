@@ -250,3 +250,8 @@ $caida: 30px;
   .perfil { padding: 4px; }
   .perfil__datos { display: none; }
 }
+
+// Celular muy angosto: "Biblioteca" y "Administrar" no deben tocarse.
+@media (max-width: 345px) {
+  .boton { font-size: 0.55rem; }
+}

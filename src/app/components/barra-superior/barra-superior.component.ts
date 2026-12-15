@@ -6,7 +6,8 @@ import { AuthService } from '../../services/auth.service';
 import { LogoutButtonComponent } from '../logout-button/logout-button.component';
 import { NOMBRE_ROL, Rol } from '../../interfaces/rol.enum';
 
-/** Roles que ven "Usuarios": los mismos que deja pasar rolGuard. */
+/** Roles que ven "Usuarios" ("Administrar" para el Administrador, que además
+ *  maneja los colegios): los mismos que deja pasar rolGuard. */
 const ROLES_GESTION: readonly number[] = [Rol.ADMINISTRADOR, Rol.ADMIN_COLEGIO, Rol.PROFESOR];
 
 @Component({
@@ -37,6 +38,8 @@ export class BarraSuperiorComponent {
   enGestion = computed(() => /^\/gestion-/.test(this.url()));
 
   esEstudiante = computed(() => this.usuario()?.idRol === Rol.ESTUDIANTE);
+
+  esAdministrador = computed(() => this.usuario()?.idRol === Rol.ADMINISTRADOR);
 
   puedeGestionar = computed(() => {
     const u = this.usuario();
