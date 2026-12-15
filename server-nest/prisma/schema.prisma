@@ -213,12 +213,13 @@ model ArchivoBiblioteca {
   idArchivo            Int      @id @default(autoincrement()) @map("id_archivo")
   tituloArchivo        String   @map("titulo_archivo") @db.VarChar(200)
   descripcionArchivo   String?  @map("descripcion_archivo") @db.Text
+  tema                 String?  @db.VarChar(30)
   rutaArchivoUrl       String   @map("ruta_archivo_url") @db.VarChar(500)
   tipoArchivo          String   @map("tipo_archivo") @db.VarChar(50)
   fechaSubido          DateTime @default(now()) @map("fecha_subido") @db.DateTime(0)
   idUsuario            Int      @map("id_usuario")
   imagenUrl            String   @map("imagen_url") @db.VarChar(500)
-  imagenDescripcionUrl String   @map("imagen_descripcion_url") @db.VarChar(500)
+  descripcionImagen    String   @map("descripcion_imagen") @db.VarChar(500)
   usuario              Usuario  @relation(fields: [idUsuario], references: [idUsuario], map: "archivo_biblioteca_ibfk_1")
 
   @@index([idUsuario], map: "idx_archivo_usuario")
