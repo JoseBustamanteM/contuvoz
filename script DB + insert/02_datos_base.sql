@@ -126,6 +126,7 @@ INSERT IGNORE INTO `cambios_aplicados` (`nombre`) VALUES
   ('2026-12-15_biblioteca_descripcion_imagen.sql'),
   ('2026-12-15_biblioteca_sin_imagen.sql'),
   ('2026-12-15_biblioteca_tema.sql'),
-  ('2026-12-15_auditoria_sin_fk.sql');
+  ('2026-12-15_auditoria_sin_fk.sql'),
+  ('2026-12-15_admin_sin_colegio.sql');
 
 -- Dump completed

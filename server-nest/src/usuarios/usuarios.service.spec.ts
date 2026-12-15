@@ -85,6 +85,7 @@ describe('UsuariosService: cambio de clave obligatorio para adultos', () => {
       },
       vinculoEstudiante: { count: jest.fn().mockResolvedValue(0) },
       actividad: { count: jest.fn().mockResolvedValue(0) },
+      archivoBiblioteca: { count: jest.fn().mockResolvedValue(0) },
       $transaction: jest.fn((fn: (t: typeof tx) => unknown) => fn(tx)),
     };
     const servicio = new UsuariosService(prisma as never, {} as never);
@@ -177,5 +178,80 @@ describe('UsuariosService: eliminar', () => {
     const { servicio, prisma } = crear(objetivo);
     await expect(servicio.eliminar(quien, 40)).rejects.toBeInstanceOf(error);
     expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+});
+
+describe('UsuariosService: colegio de cada usuario', () => {
+  /** El usuario 40 tiene este rol y colegio; existen los colegios 1 y 2. */
+  function crear(objetivo: { idRol: Rol; idColegio: number | null }, vinculos = 0) {
+    const tx = {
+      usuario: { create: jest.fn().mockResolvedValue({ idUsuario: 41 }), update: jest.fn().mockResolvedValue({}) },
+      sesion: { updateMany: jest.fn() }, sesionToken: { updateMany: jest.fn() },
+      auditoria: { create: jest.fn() },
+    };
+    const prisma = {
+      usuario: {
+        findUnique: jest.fn(({ where }: { where: { idUsuario: number } }) =>
+          Promise.resolve(where.idUsuario === 40 ? { ...objetivo, rutUsuario: '1', correo: 'a@b.cl', telefonoUsuario: '1' } : { idColegio: 1 }),
+        ),
+        findFirst: jest.fn().mockResolvedValue(null),
+      },
+      colegio: {
+        findFirst: jest.fn(({ where }: { where: { idColegio: number } }) =>
+          Promise.resolve([1, 2].includes(where.idColegio) ? { idColegio: where.idColegio } : null),
+        ),
+      },
+      vinculoEstudiante: { count: jest.fn().mockResolvedValue(vinculos) },
+      actividad: { count: jest.fn().mockResolvedValue(0) },
+      archivoBiblioteca: { count: jest.fn().mockResolvedValue(0) },
+      $transaction: jest.fn((fn: (t: typeof tx) => unknown) => fn(tx)),
+    };
+    return {
+      servicio: new UsuariosService(prisma as never, {} as never),
+      creado: () => tx.usuario.create.mock.calls[0][0].data.idColegio as number | null,
+      editado: () => tx.usuario.update.mock.calls[0][0].data.idColegio as number | null,
+    };
+  }
+  const admin = { idUsuario: 1, idRol: Rol.ADMINISTRADOR };
+  const profe = { idRol: Rol.PROFESOR, idColegio: 1 };
+  const nuevo = (idRol: Rol, idColegio?: number) => ({
+    idRol, idColegio, rutUsuario: '111111111', password: 'clave-de-prueba', primerNombre: 'Ana', aPaterno: 'Soto',
+    correo: 'x@y.cl', telefonoUsuario: '12345678',
+  });
+
+  it('un Administrador nuevo queda sin colegio, aunque se envíe uno', async () => {
+    const { servicio, creado } = crear(profe);
+    await servicio.crear(admin, nuevo(Rol.ADMINISTRADOR, 1));
+    expect(creado()).toBeNull();
+  });
+
+  it('los demás necesitan un colegio que exista', async () => {
+    const { servicio, creado } = crear(profe);
+    await expect(servicio.crear(admin, nuevo(Rol.PROFESOR))).rejects.toBeInstanceOf(BadRequestException);
+    await expect(servicio.crear(admin, nuevo(Rol.PROFESOR, 9))).rejects.toBeInstanceOf(BadRequestException);
+    await servicio.crear(admin, nuevo(Rol.PROFESOR, 2));
+    expect(creado()).toBe(2);
+  });
+
+  it('el Administrador cambia de colegio a un profesor sin vínculos', async () => {
+    const { servicio, editado } = crear(profe);
+    await servicio.actualizar(admin, 40, { idColegio: 2 });
+    expect(editado()).toBe(2);
+    await expect(crear(profe, 1).servicio.actualizar(admin, 40, { idColegio: 2 })).rejects.toBeInstanceOf(ConflictException);
+  });
+
+  it('el admin. de colegio no cambia el colegio de nadie', async () => {
+    const { servicio } = crear(profe);
+    await expect(
+      servicio.actualizar({ idUsuario: 2, idRol: Rol.ADMIN_COLEGIO }, 40, { idColegio: 2 }),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  it('al pasar a Administrador pierde el colegio, y al dejar de serlo necesita uno', async () => {
+    const sube = crear(profe);
+    await sube.servicio.actualizar(admin, 40, { idRol: Rol.ADMINISTRADOR });
+    expect(sube.editado()).toBeNull();
+    const baja = crear({ idRol: Rol.ADMINISTRADOR, idColegio: null });
+    await expect(baja.servicio.actualizar(admin, 40, { idRol: Rol.PROFESOR })).rejects.toBeInstanceOf(BadRequestException);
   });
 });

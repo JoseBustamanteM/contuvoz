@@ -3,15 +3,13 @@ import { inject } from '@angular/core';
 import { AuthService } from '../services/auth.service';
 import { Rol } from '../interfaces/rol.enum';
 
-export const rolGuard: CanActivateFn = () => {
-  const authService = inject(AuthService);
-  const router = inject(Router);
+const soloRoles = (...permitidos: Rol[]): CanActivateFn => () => {
+  const usuario = inject(AuthService).usuario();
+  if (usuario && permitidos.includes(usuario.idRol)) return true;
 
-  const usuario = authService.usuario();
-  const rolesPermitidos = [Rol.ADMINISTRADOR, Rol.ADMIN_COLEGIO, Rol.PROFESOR];
-
-  if (usuario && rolesPermitidos.includes(usuario.idRol)) return true;
-
-  router.navigate(['/']);
+  inject(Router).navigate(['/']);
   return false;
 };
+
+export const rolGuard = soloRoles(Rol.ADMINISTRADOR, Rol.ADMIN_COLEGIO, Rol.PROFESOR);
+export const administradorGuard = soloRoles(Rol.ADMINISTRADOR);

@@ -63,9 +63,9 @@ export class UsuarioFormComponent implements OnInit {
     return this.usuario !== null;
   }
 
-  get pideColegio() {
-    return this.esAdministrador() && !this.esEdicion;
-  }
+  /** Solo el Administrador elige el colegio, y solo para quien pertenece a uno:
+   *  otro Administrador administra la app, no un colegio. */
+  pideColegio = signal(false);
 
   form = this.fb.nonNullable.group({
     // min(1): el 0 es el "Selecciona un rol" y Validators.required no lo rechaza.
@@ -74,28 +74,26 @@ export class UsuarioFormComponent implements OnInit {
     rutUsuario: ['', [Validators.required, rutValidator]],
     password: [''], // obligatoria solo al crear, se ajusta en ngOnInit
     primerNombre: ['', [Validators.required, Validators.maxLength(100)]],
-    segundoNombre: ['', [Validators.required, Validators.maxLength(100)]],
+    segundoNombre: ['', [Validators.maxLength(100)]],
     aPaterno: ['', [Validators.required, Validators.maxLength(100)]],
-    aMaterno: ['', [Validators.required, Validators.maxLength(100)]],
-    // Obligatorios salvo para estudiantes: los ajusta ajustarContacto().
+    aMaterno: ['', [Validators.maxLength(100)]],
+    // Obligatorios salvo para estudiantes: los ajusta ajustarAlRol().
     telefonoUsuario: ['', [Validators.required, Validators.pattern(PATRON_TELEFONO)]],
     correo: ['', [Validators.required, Validators.email]],
   });
 
   ngOnInit() {
-    if (this.pideColegio) {
-      this.form.controls.idColegio.setValidators([Validators.required, Validators.min(1)]);
-      this.cargarColegios();
-    }
+    if (this.esAdministrador()) this.cargarColegios();
 
     if (this.esEdicion && this.usuario) {
       this.form.patchValue({
         idRol: this.usuario.idRol,
+        idColegio: this.usuario.idColegio ?? 0,
         rutUsuario: formatearRut(this.usuario.rutUsuario),
         primerNombre: this.usuario.primerNombre,
-        segundoNombre: this.usuario.segundoNombre,
+        segundoNombre: this.usuario.segundoNombre ?? '',
         aPaterno: this.usuario.aPaterno,
-        aMaterno: this.usuario.aMaterno,
+        aMaterno: this.usuario.aMaterno ?? '',
         telefonoUsuario: this.usuario.telefonoUsuario ?? '',
         correo: this.usuario.correo ?? '',
       });
@@ -109,12 +107,11 @@ export class UsuarioFormComponent implements OnInit {
       }
     }
     this.form.controls.password.updateValueAndValidity();
-    this.form.controls.idColegio.updateValueAndValidity();
 
-    this.ajustarContacto(this.form.controls.idRol.value);
+    this.ajustarAlRol(this.form.controls.idRol.value);
     this.form.controls.idRol.valueChanges
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((idRol) => this.ajustarContacto(idRol));
+      .subscribe((idRol) => this.ajustarAlRol(idRol));
   }
 
   /** true si el rol elegido es Estudiante: correo y teléfono opcionales. */
@@ -122,8 +119,13 @@ export class UsuarioFormComponent implements OnInit {
 
   /** Correo y teléfono son obligatorios para adultos y opcionales para un
    *  estudiante (no hay que inventarle datos a un niño). El backend aplica
-   *  la misma regla. */
-  private ajustarContacto(idRol: number) {
+   *  la misma regla. El colegio se pide a todos menos al Administrador. */
+  private ajustarAlRol(idRol: number) {
+    this.pideColegio.set(this.esAdministrador() && idRol !== Rol.ADMINISTRADOR);
+    const { idColegio } = this.form.controls;
+    idColegio.setValidators(this.pideColegio() ? [Validators.min(1)] : []);
+    idColegio.updateValueAndValidity({ emitEvent: false });
+
     const opcional = idRol === Rol.ESTUDIANTE;
     this.contactoOpcional.set(opcional);
     const { telefonoUsuario, correo } = this.form.controls;
@@ -141,7 +143,7 @@ export class UsuarioFormComponent implements OnInit {
       next: (data) => {
         this.cargandoColegios.set(false);
         this.colegios.set(data);
-        if (data.length === 1) this.form.controls.idColegio.setValue(data[0].idColegio);
+        if (data.length === 1 && !this.form.controls.idColegio.value) this.form.controls.idColegio.setValue(data[0].idColegio);
       },
       error: () => {
         this.cargandoColegios.set(false);
@@ -165,17 +167,19 @@ export class UsuarioFormComponent implements OnInit {
     this.guardando.set(true);
     this.error.set(null);
 
-    const { idColegio, password, ...resto } = this.form.getRawValue();
+    const { idColegio: elegido, password, ...resto } = this.form.getRawValue();
+    const idColegio = this.pideColegio() ? elegido : undefined;
 
     const peticion = this.esEdicion
       ? this.usuariosService.actualizar(this.usuario!.idUsuario, {
           ...resto,
+          idColegio,
           password: password || undefined, // vacía = no se cambia
         })
       : this.usuariosService.crear({
           ...resto,
           password,
-          idColegio: this.pideColegio ? idColegio : undefined,
+          idColegio,
         });
 
     peticion.subscribe({

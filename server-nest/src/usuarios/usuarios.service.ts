@@ -39,6 +39,7 @@ const SELECT_PUBLICO = {
   fechaRegistro: true,
   ultActividad: true,
   rol: { select: { nomRol: true } },
+  colegio: { select: { nomColegio: true } },
 } as const;
 
 /** En el listado, cada estudiante trae sus vínculos VIGENTES (profesores y
@@ -114,13 +115,33 @@ export class UsuariosService {
     private vinculosService: VinculosService,
   ) {}
 
+  /** Colegio de quien hace el cambio. No llamar para un ADMINISTRADOR, que no
+   *  tiene: un null aquí dejaría el listado sin restricción de colegio. */
   private async datosCreador(idUsuario: number) {
     const creador = await this.prisma.usuario.findUnique({
       where: { idUsuario },
       select: { idColegio: true },
     });
-    if (!creador) throw new ForbiddenException('Usuario no válido');
-    return creador;
+    if (!creador || creador.idColegio === null) throw new ForbiddenException('Usuario no válido');
+    return { idColegio: creador.idColegio };
+  }
+
+  /**
+   * Colegio con que queda un usuario cuando lo crea o edita un ADMINISTRADOR.
+   * Un Administrador no pertenece a ninguno; todos los demás necesitan uno.
+   */
+  private async colegioPara(idRol: number, pedido?: number, actual: number | null = null) {
+    if (idRol === Rol.ADMINISTRADOR) return null;
+    const idColegio = pedido ?? actual;
+    if (idColegio === null) throw new BadRequestException('Debes indicar el colegio');
+    if (idColegio !== actual) {
+      const existe = await this.prisma.colegio.findFirst({
+        where: { idColegio, activo: true },
+        select: { idColegio: true },
+      });
+      if (!existe) throw new BadRequestException('El colegio indicado no existe');
+    }
+    return idColegio;
   }
 
   async crear(creador: UsuarioToken, dto: CrearUsuarioDto, ip?: string) {
@@ -129,23 +150,10 @@ export class UsuariosService {
       throw new ForbiddenException('No puedes crear usuarios con ese rol');
     }
 
-    const creadorBD = await this.datosCreador(creador.idUsuario);
-
-
-let idColegio: number;
-if (creador.idRol === Rol.ADMINISTRADOR) {
-  if (!dto.idColegio) throw new BadRequestException('Debes indicar el colegio');
-
-  const colegioExiste = await this.prisma.colegio.findUnique({
-    where: { idColegio: dto.idColegio },
-    select: { idColegio: true },
-  });
-  if (!colegioExiste) throw new BadRequestException('El colegio indicado no existe');
-
-  idColegio = dto.idColegio;
-} else {
-  idColegio = creadorBD.idColegio;
-}
+    const idColegio =
+      creador.idRol === Rol.ADMINISTRADOR
+        ? await this.colegioPara(dto.idRol, dto.idColegio)
+        : (await this.datosCreador(creador.idUsuario)).idColegio;
 
     exigirContactoSiEsAdulto(dto.idRol, dto.correo, dto.telefonoUsuario);
 
@@ -305,7 +313,7 @@ if (creador.idRol === Rol.ADMINISTRADOR) {
     creador: UsuarioToken,
     idUsuarioObjetivo: number,
     idRolObjetivo: number,
-    idColegioObjetivo: number,
+    idColegioObjetivo: number | null,
   ) {
     if (creador.idRol === Rol.ADMINISTRADOR) return;
 
@@ -363,6 +371,9 @@ if (creador.idRol === Rol.ADMINISTRADOR) {
       }
     }
 
+    const idColegio = await this.colegioAlEditar(creador, idUsuario, dto, objetivo);
+    const cambiaColegio = idColegio !== objetivo.idColegio;
+
     if (dto.rutUsuario || dto.correo) {
       const rutLimpio = dto.rutUsuario ? limpiarRut(dto.rutUsuario) : undefined;
       const duplicado = await this.prisma.usuario.findFirst({
@@ -395,6 +406,7 @@ if (creador.idRol === Rol.ADMINISTRADOR) {
         where: { idUsuario },
         data: {
           idRol: dto.idRol,
+          idColegio,
           rutUsuario: dto.rutUsuario ? limpiarRut(dto.rutUsuario) : undefined,
           claveHash,
           debeCambiarClave,
@@ -425,12 +437,40 @@ if (creador.idRol === Rol.ADMINISTRADOR) {
             .filter(([, valor]) => valor !== undefined)
             .map(([campo]) => campo),
           ...(cambiaRol ? { rolAntes: objetivo.idRol, rolDespues: dto.idRol } : {}),
+          ...(cambiaColegio ? { colegioAntes: objetivo.idColegio, colegioDespues: idColegio } : {}),
         },
         ip,
       });
 
       return actualizado;
     });
+  }
+
+  /** Colegio con que queda el usuario editado. Solo lo cambia un ADMINISTRADOR,
+   *  y solo sin vínculos vigentes: son siempre entre gente del mismo colegio. */
+  private async colegioAlEditar(
+    creador: UsuarioToken,
+    idUsuario: number,
+    dto: ActualizarUsuarioDto,
+    objetivo: { idRol: number; idColegio: number | null },
+  ) {
+    if (creador.idRol !== Rol.ADMINISTRADOR) {
+      if (dto.idColegio !== undefined && dto.idColegio !== objetivo.idColegio) {
+        throw new ForbiddenException('No puedes cambiar el colegio');
+      }
+      return objetivo.idColegio;
+    }
+
+    const idColegio = await this.colegioPara(dto.idRol ?? objetivo.idRol, dto.idColegio, objetivo.idColegio);
+    if (idColegio !== objetivo.idColegio) {
+      const vinculos = await this.prisma.vinculoEstudiante.count({
+        where: { OR: [{ idEstudiante: idUsuario }, { idAdulto: idUsuario }], ...VIGENTE },
+      });
+      if (vinculos > 0) {
+        throw new ConflictException('No se puede cambiar de colegio: tiene vínculos vigentes. Quítalos primero.');
+      }
+    }
+    return idColegio;
   }
 
   async desactivar(creador: UsuarioToken, idUsuario: number, ip?: string) {
@@ -485,15 +525,17 @@ if (creador.idRol === Rol.ADMINISTRADOR) {
    * Un cambio de rol no puede dejar datos que ya no tienen sentido: si un
    * estudiante pasa a apoderado, sus vínculos quedarían con un "estudiante"
    * que no lo es, y sus actividades se mezclarían con las de un adulto. Solo
-   * se permite si no tiene vínculos vigentes ni actividades registradas;
-   * para lo demás, se crea un usuario nuevo con el rol correcto.
+   * se permite si no tiene vínculos vigentes, actividades ni recursos en la
+   * biblioteca (los de un Administrador los ven todos los colegios); para lo
+   * demás, se crea un usuario nuevo con el rol correcto.
    */
   private async verificarPuedeCambiarRol(idUsuario: number) {
-    const [vinculos, actividades] = await Promise.all([
+    const [vinculos, actividades, recursos] = await Promise.all([
       this.prisma.vinculoEstudiante.count({
         where: { OR: [{ idEstudiante: idUsuario }, { idAdulto: idUsuario }], ...VIGENTE },
       }),
       this.prisma.actividad.count({ where: { idUsuario } }),
+      this.prisma.archivoBiblioteca.count({ where: { idUsuario } }),
     ]);
 
     if (vinculos > 0) {
@@ -504,6 +546,11 @@ if (creador.idRol === Rol.ADMINISTRADOR) {
     if (actividades > 0) {
       throw new ConflictException(
         'No se puede cambiar el rol: ya tiene actividades registradas. Crea un usuario nuevo con el rol correcto.',
+      );
+    }
+    if (recursos > 0) {
+      throw new ConflictException(
+        'No se puede cambiar el rol: tiene recursos en la biblioteca. Crea un usuario nuevo con el rol correcto.',
       );
     }
   }

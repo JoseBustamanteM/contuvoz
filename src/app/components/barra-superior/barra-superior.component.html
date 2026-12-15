@@ -36,7 +36,7 @@
       </a>
 
       @if (puedeGestionar()) {
-        <a routerLink="/gestion-usuarios" routerLinkActive="boton--activo" class="boton" title="Gestión de usuarios">
+        <a routerLink="/gestion-usuarios" [class.boton--activo]="enGestion()" class="boton" title="Gestión de usuarios">
           <svg class="boton__icono" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M9 11.2a3.7 3.7 0 1 0 0-7.4 3.7 3.7 0 0 0 0 7.4zm0 1.8c-3.5 0-6.5 1.9-6.5 4.700V19A1.5 1.5 0 0 0 4 20.5h10a1.5 1.5 0 0 0 1.5-1.5v-1.3C15.5 14.9 12.5 13 9 13zm8-2.3a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm.3 1.8c-.5 0-.98.05-1.43.16 1.03 1.05 1.63 2.4 1.63 4.040v1.3c0 .53-.1 1.03-.28 1.5H20.5A1.5 1.5 0 0 0 22 19v-1.5c0-2.9-2.1-5-4.7-5z"/>
           </svg>

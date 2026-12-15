@@ -15,7 +15,8 @@ const PDF = { buffer: Buffer.from('%PDF-1.7 contenido'), size: 18 };
 const JPG = { buffer: Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4]), size: 8 };
 const HTML = { buffer: Buffer.from('<script>alert(1)</script>'), size: 25 };
 
-const COLEGIO: Record<number, number> = { 1: 1, 2: 1, 3: 2, 10: 1, 11: 1, 50: 1 };
+/** Colegio de cada usuario. El Administrador (1) no tiene. */
+const COLEGIO: Record<number, number | null> = { 1: null, 2: 1, 3: 2, 10: 1, 11: 1, 50: 1 };
 const admin = { idUsuario: 1, idRol: Rol.ADMINISTRADOR };
 const adminColegio = { idUsuario: 2, idRol: Rol.ADMIN_COLEGIO };
 const adminOtroColegio = { idUsuario: 3, idRol: Rol.ADMIN_COLEGIO };
@@ -38,12 +39,14 @@ function crearServicio({ fallaAuditoria = false } = {}) {
     filas.filter(
       (f) =>
         (where.idArchivo === undefined || f.idArchivo === where.idArchivo) &&
-        COLEGIO[f.idUsuario] === where.usuario.idColegio,
+        (!where.usuario || where.usuario.OR.some((o: any) => o.idColegio === COLEGIO[f.idUsuario])),
     );
   const tx = {
     archivoBiblioteca: {
       create: jest.fn(({ data }: any) => {
-        const fila = { idArchivo: siguiente++, fechaSubido: new Date(0), ...data };
+        const idColegio = COLEGIO[data.idUsuario];
+        const usuario = { idColegio, colegio: idColegio && { nomColegio: `Colegio ${idColegio}` } };
+        const fila = { idArchivo: siguiente++, fechaSubido: new Date(0), usuario, ...data };
         filas.push(fila);
         return Promise.resolve(fila);
       }),
@@ -85,6 +88,24 @@ describe('BibliotecaService: quién ve y quién cambia', () => {
     await expect(servicio.nombreArchivo(estudiante, idArchivo, 'pdf')).resolves.toMatch(/\.pdf$/);
     await expect(servicio.nombreArchivo(adminOtroColegio, idArchivo, 'pdf')).rejects.toBeInstanceOf(NotFoundException);
     await expect(servicio.eliminar(adminOtroColegio, idArchivo)).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  it('el Administrador ve lo de todos, con su colegio', async () => {
+    const { servicio } = crearServicio();
+    await servicio.crear(profesor, dto, { pdf: PDF });
+    await servicio.crear(adminOtroColegio, dto, { pdf: PDF });
+    const lista = await servicio.listar(admin);
+    expect(lista.map((r) => r.colegio)).toEqual(['Colegio 1', 'Colegio 2']);
+    expect((await servicio.listar(estudiante))[0]).not.toHaveProperty('colegio');
+  });
+
+  it('lo que sube el Administrador lo ven todos, y solo él lo cambia', async () => {
+    const { servicio } = crearServicio();
+    const { idArchivo } = await servicio.crear(admin, dto, { pdf: PDF });
+    await expect(servicio.listar(estudiante)).resolves.toMatchObject([{ puedeCambiar: false }]);
+    await expect(servicio.listar(adminOtroColegio)).resolves.toMatchObject([{ puedeCambiar: false }]);
+    await expect(servicio.eliminar(adminColegio, idArchivo)).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(servicio.eliminar(admin, idArchivo)).resolves.toBeUndefined();
   });
 
   it.each([

@@ -33,6 +33,9 @@ export class BarraSuperiorComponent {
   );
   enInicio = computed(() => this.url().split('?')[0] === '/');
 
+  /** Usuarios y Colegios son pestañas del mismo panel. */
+  enGestion = computed(() => /^\/gestion-/.test(this.url()));
+
   esEstudiante = computed(() => this.usuario()?.idRol === Rol.ESTUDIANTE);
 
   puedeGestionar = computed(() => {

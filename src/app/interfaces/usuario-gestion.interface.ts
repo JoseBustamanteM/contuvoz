@@ -2,15 +2,17 @@ export interface UsuarioListado {
   idUsuario: number;
   rutUsuario: string;
   primerNombre: string;
-  segundoNombre: string;
+  segundoNombre: string | null;
   aPaterno: string;
-  aMaterno: string;
+  aMaterno: string | null;
   /** null: estudiante sin correo (es opcional para ellos). */
   correo: string | null;
   telefonoUsuario: string | null;
   urlAvatar: string | null;
   idRol: number;
-  idColegio: number;
+  /** null: Administrador, que no pertenece a un colegio. */
+  idColegio: number | null;
+  colegio: { nomColegio: string } | null;
   activo: boolean;
   /** Adulto que aún no cambia la clave que le pusieron. */
   debeCambiarClave?: boolean;
@@ -66,6 +68,7 @@ export interface CrearUsuarioPayload {
   rutUsuario: string;
   password: string;
   primerNombre: string;
+  /** "" = sin dato. */
   segundoNombre: string;
   aPaterno: string;
   aMaterno: string;
@@ -75,4 +78,4 @@ export interface CrearUsuarioPayload {
   urlAvatar?: string;
 }
 
-export type ActualizarUsuarioPayload = Partial<Omit<CrearUsuarioPayload, 'idColegio'>>;
+export type ActualizarUsuarioPayload = Partial<CrearUsuarioPayload>;

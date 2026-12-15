@@ -57,6 +57,12 @@ export class BibliotecaComponent implements OnInit {
 
   puedeSubir = computed(() => PUEDEN_SUBIR.includes(this.auth.usuario()?.idRol ?? 0));
 
+  /** Lo que sube o edita ahora lo ven todos los colegios (es de un Administrador). */
+  paraTodos = computed(() => {
+    const r = this.editando();
+    return r ? r.colegio === null : this.auth.usuario()?.idRol === Rol.ADMINISTRADOR;
+  });
+
   tema = computed(() => this.temas.find((t) => t.clave === this.params().get('tema')) ?? null);
   /** El tema abierto, si es uno de verdad (no "Todo"). */
   claveTema = computed(() => {

@@ -10,7 +10,7 @@
       <button type="button" class="boton" (click)="cargar()">Intentar otra vez</button>
     </div>
   } @else if (formulario()) {
-    <app-recurso-form [recurso]="editando()" [temaInicial]="claveTema()"
+    <app-recurso-form [recurso]="editando()" [paraTodos]="paraTodos()" [temaInicial]="claveTema()"
                       (guardado)="alGuardar($event)" (cancelar)="cancelarFormulario()" />
   } @else if (leyendo(); as r) {
     <app-lector-pdf [idArchivo]="r.idArchivo" [titulo]="r.titulo" (volver)="volverAlRecurso(r)" />
@@ -101,6 +101,9 @@
             @if (r.descripcion) { <p class="recurso__descripcion">{{ r.descripcion }}</p> }
             @if (r.tienePdf) { <button type="button" class="boton" (click)="verPdf(r)">Ver PDF</button> }
             <button type="button" class="boton boton--papel" (click)="verRecursos()">Cerrar</button>
+            @if (r.colegio !== undefined) {
+              <p class="recurso__colegio">Lo ven: {{ r.colegio ?? 'todos los colegios' }}</p>
+            }
             @if (r.puedeCambiar) {
               <div class="recurso__adulto">
                 <button type="button" class="boton boton--papel boton--chico" (click)="editar(r)">Editar</button>

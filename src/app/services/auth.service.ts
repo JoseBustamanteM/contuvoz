@@ -12,18 +12,19 @@ export interface UsuarioActual {
   idUsuario: number;
   rutUsuario: string;
   primerNombre: string;
-  segundoNombre: string;
+  segundoNombre: string | null;
   aPaterno: string;
-  aMaterno: string;
+  aMaterno: string | null;
   correo: string | null;
   urlAvatar: string | null;
   idRol: number;
-  idColegio: number;
+  idColegio: number | null;
   /** Adulto con una clave que le dio otra persona: debe cambiarla en el
    *  perfil antes de seguir (authGuard lo lleva ahí). */
   debeCambiarClave: boolean;
   rol: { nomRol: string };
-  colegio: { nomColegio: string };
+  /** null: Administrador, que no pertenece a un colegio. */
+  colegio: { nomColegio: string } | null;
 }
 
 @Injectable({ providedIn: 'root' })

@@ -1,0 +1,108 @@
+<div class="pagina">
+  <div class="contenedor">
+    <app-pestanas-admin />
+
+    <header class="cabecera">
+      <div>
+        <h1 class="titulo">🏫 Colegios</h1>
+        <p class="subtitulo">
+          @if (cargando()) {
+            <span class="sk sk--claro sk-subtitulo" aria-hidden="true"></span>
+          } @else {
+            {{ colegios().length }} {{ colegios().length === 1 ? 'colegio' : 'colegios' }}
+          }
+        </p>
+      </div>
+      <button type="button" class="btn btn--primario" (click)="abrirFormulario(null)">
+        <span aria-hidden="true">＋</span> Nuevo colegio
+      </button>
+    </header>
+
+    @if (exito(); as e) { <p class="aviso aviso--exito" role="status">✅ {{ e }}</p> }
+
+    @if (errorCarga()) {
+      <div class="aviso aviso--error" role="alert">
+        <span>😕 No se pudieron cargar los colegios.</span>
+        <button type="button" class="btn-texto" (click)="cargar()">Reintentar</button>
+      </div>
+    } @else if (cargando()) {
+      <div class="tarjeta colegio" role="status" aria-label="Cargando colegios">
+        <span class="sk sk--claro sk-colegio"></span>
+      </div>
+    } @else {
+      <ul class="colegios">
+        @for (c of colegios(); track c.idColegio) {
+          <li class="tarjeta colegio">
+            <div class="colegio__datos">
+              <h2>{{ c.nomColegio }}</h2>
+              @if (c.direccion) { <p>{{ c.direccion }}</p> }
+              <div class="colegio__resumen">
+                <span class="etiqueta-rol">{{ c.especial ? 'Escuela especial' : 'Colegio regular' }}</span>
+                <span class="etiqueta-rol rol--profesor">{{ c.profesores }} {{ c.profesores === 1 ? 'profesor' : 'profesores' }}</span>
+                <span class="etiqueta-rol rol--estudiante">{{ c.estudiantes }} {{ c.estudiantes === 1 ? 'estudiante' : 'estudiantes' }}</span>
+              </div>
+            </div>
+            <div class="colegio__acciones">
+              <button type="button" class="btn btn--secundario" [attr.aria-label]="'Editar ' + c.nomColegio"
+                      (click)="abrirFormulario(c)">✏️ Editar</button>
+              @if (c.usuarios === 0) {
+                <button type="button" class="btn btn--peligro" [attr.aria-label]="'Eliminar ' + c.nomColegio"
+                        (click)="pedirEliminar(c)">🗑️ Eliminar</button>
+              }
+            </div>
+          </li>
+        } @empty {
+          <li class="tarjeta estado-vacio">
+            <span class="estado-vacio__emoji" aria-hidden="true">🏫</span>
+            <p>Todavía no hay colegios. Crea el primero para poder agregar usuarios.</p>
+          </li>
+        }
+      </ul>
+    }
+  </div>
+
+  @if (ventana(); as v) {
+    <div class="modal-fondo">
+      @if (v.tipo === 'eliminar' && v.colegio; as c) {
+        <div class="modal modal--chico" role="alertdialog" aria-modal="true" aria-labelledby="titulo-ventana">
+          <h2 id="titulo-ventana" class="modal__titulo">¿Eliminar {{ c.nomColegio }}?</h2>
+          <p class="modal__texto">No tiene usuarios. No se puede deshacer.</p>
+          @if (error(); as e) { <p class="aviso aviso--error" role="alert">{{ e }}</p> }
+          <div class="modal__botones">
+            <button type="button" class="btn btn--secundario" [disabled]="guardando()" (click)="cerrar()">Cancelar</button>
+            <button type="button" class="btn btn--peligro" [disabled]="guardando()" (click)="eliminar(c)">
+              {{ guardando() ? 'Eliminando…' : 'Sí, eliminar' }}
+            </button>
+          </div>
+        </div>
+      } @else {
+        <form class="modal modal--formulario" role="dialog" aria-modal="true" aria-labelledby="titulo-ventana"
+              novalidate (submit)="guardar($event)">
+          <h2 id="titulo-ventana" class="modal__titulo">{{ v.colegio ? 'Editar colegio' : 'Nuevo colegio' }}</h2>
+
+          <label>Nombre
+            <input type="text" maxlength="200" autocomplete="off" [value]="nombre()" (input)="nombre.set(valor($event))" />
+          </label>
+          <label>Dirección y comuna (opcional)
+            <input type="text" maxlength="255" autocomplete="off" placeholder="Av. Pajaritos 1234, Maipú"
+                   [value]="direccion()" (input)="direccion.set(valor($event))" />
+          </label>
+          <label>Tipo
+            <select (change)="especial.set(valor($event) === 'especial')">
+              <option value="regular" [selected]="!especial()">Colegio regular</option>
+              <option value="especial" [selected]="especial()">Escuela especial</option>
+            </select>
+          </label>
+
+          @if (error(); as e) { <p class="aviso aviso--error" role="alert">{{ e }}</p> }
+          <div class="modal__botones">
+            <button type="button" class="btn btn--secundario" [disabled]="guardando()" (click)="cerrar()">Cancelar</button>
+            <button type="submit" class="btn btn--primario" [disabled]="guardando()">
+              {{ guardando() ? 'Guardando…' : v.colegio ? 'Guardar cambios' : 'Crear colegio' }}
+            </button>
+          </div>
+        </form>
+      }
+    </div>
+  }
+</div>

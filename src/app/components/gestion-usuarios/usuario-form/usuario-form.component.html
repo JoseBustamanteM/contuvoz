@@ -12,7 +12,7 @@
       <fieldset>
         <legend>Cuenta</legend>
 
-        <div class="fila" [class.fila--doble]="pideColegio">
+        <div class="fila" [class.fila--doble]="pideColegio()">
           <div class="campo">
             <label for="f-rol">Rol</label>
             <select id="f-rol" formControlName="idRol" [class.con-error]="invalido('idRol')">
@@ -24,7 +24,7 @@
             @if (invalido('idRol')) { <small class="error">Elige un rol.</small> }
           </div>
 
-          @if (pideColegio) {
+          @if (pideColegio()) {
             <div class="campo">
               <label for="f-colegio">Colegio</label>
               @if (cargandoColegios()) {
@@ -38,7 +38,9 @@
                   <option [ngValue]="colegio.idColegio">{{ colegio.nomColegio }}</option>
                 }
               </select>
-              @if (invalido('idColegio')) { <small class="error">Elige un colegio.</small> }
+              @if (!cargandoColegios() && !colegios().length) {
+                <small class="ayuda">Todavía no hay colegios. Créalos en la pestaña Colegios.</small>
+              } @else if (invalido('idColegio')) { <small class="error">Elige un colegio.</small> }
             </div>
           }
         </div>
@@ -90,10 +92,10 @@
             @if (invalido('primerNombre')) { <small class="error">Obligatorio.</small> }
           </div>
           <div class="campo">
-            <label for="f-nombre2">Segundo nombre</label>
+            <label for="f-nombre2">Segundo nombre <span class="opcional">(opcional)</span></label>
             <input id="f-nombre2" type="text" formControlName="segundoNombre" autocomplete="additional-name"
                    [class.con-error]="invalido('segundoNombre')" />
-            @if (invalido('segundoNombre')) { <small class="error">Obligatorio.</small> }
+            @if (invalido('segundoNombre')) { <small class="error">Máximo 100 letras.</small> }
           </div>
         </div>
 
@@ -105,10 +107,10 @@
             @if (invalido('aPaterno')) { <small class="error">Obligatorio.</small> }
           </div>
           <div class="campo">
-            <label for="f-amaterno">Apellido materno</label>
+            <label for="f-amaterno">Apellido materno <span class="opcional">(opcional)</span></label>
             <input id="f-amaterno" type="text" formControlName="aMaterno"
                    [class.con-error]="invalido('aMaterno')" />
-            @if (invalido('aMaterno')) { <small class="error">Obligatorio.</small> }
+            @if (invalido('aMaterno')) { <small class="error">Máximo 100 letras.</small> }
           </div>
         </div>
       </fieldset>

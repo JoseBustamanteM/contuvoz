@@ -250,7 +250,7 @@ export class VinculosService {
 
   private async verificarPuedeVincular(
     actor: UsuarioToken,
-    estudiante: { idUsuario: number; idColegio: number },
+    estudiante: { idUsuario: number; idColegio: number | null },
     tipo: TipoVinculo,
   ) {
     if (actor.idRol === Rol.ADMINISTRADOR) return;
@@ -273,7 +273,7 @@ export class VinculosService {
 
   private async verificarPuedeVer(
     actor: UsuarioToken,
-    estudiante: { idUsuario: number; idColegio: number },
+    estudiante: { idUsuario: number; idColegio: number | null },
   ) {
     if (actor.idRol === Rol.ADMINISTRADOR) return;
     if (actor.idRol === Rol.ADMIN_COLEGIO) {

@@ -27,7 +27,10 @@
   </div>
 
   <div class="campos">
-    <h1>{{ recurso() ? 'Editar recurso' : 'Subir recurso' }}</h1>
+    <h1>
+      {{ recurso() ? 'Editar recurso' : 'Subir recurso' }}
+      @if (paraTodos()) { <small>para todos los colegios</small> }
+    </h1>
 
     @if (!hayImagen()) {
       <p class="consejo">

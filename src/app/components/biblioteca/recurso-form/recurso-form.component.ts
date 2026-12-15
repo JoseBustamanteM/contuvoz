@@ -21,6 +21,8 @@ export class RecursoFormComponent implements OnInit, OnDestroy {
   recurso = input<Recurso | null>(null);
   /** Tema elegido de antemano: el que se estaba mirando. */
   temaInicial = input<ClaveTema | null>(null);
+  /** Lo sube un Administrador: lo verán los niños de todos los colegios. */
+  paraTodos = input(false);
 
   guardado = output<Recurso>();
   cancelar = output<void>();

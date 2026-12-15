@@ -8,6 +8,7 @@ import {
 } from '../../interfaces/usuario-gestion.interface';
 import { NOMBRE_ROL, ROLES_GESTIONABLES, Rol } from '../../interfaces/rol.enum';
 import { UsuarioFormComponent } from '../../components/gestion-usuarios/usuario-form/usuario-form.component';
+import { PestanasAdminComponent } from '../../components/gestion-usuarios/pestanas-admin/pestanas-admin.component';
 import { VinculosModalComponent } from '../../components/gestion-usuarios/vinculos-modal/vinculos-modal.component';
 import { formatearRut, limpiarRut } from '../../validators/rut.validator';
 
@@ -25,7 +26,7 @@ const MS_AVISO_EXITO = 3500;
 @Component({
   selector: 'app-gestion-usuarios',
   standalone: true,
-  imports: [UsuarioFormComponent, VinculosModalComponent, NgTemplateOutlet],
+  imports: [UsuarioFormComponent, VinculosModalComponent, PestanasAdminComponent, NgTemplateOutlet],
   templateUrl: './gestion-usuarios.component.html',
   styleUrls: ['./gestion-usuarios.component.scss'],
   host: { '(document:keydown.escape)': 'cancelarConfirmacion(); cancelarEliminacion()' },
@@ -133,7 +134,9 @@ export class GestionUsuariosComponent implements OnInit {
       if (!inactivos && !u.activo) return false;
       if (!texto) return true;
       const nombre = this.normalizar(
-        `${u.primerNombre} ${u.segundoNombre} ${u.aPaterno} ${u.aMaterno} ${u.correo ?? ''}`,
+        [u.primerNombre, u.segundoNombre, u.aPaterno, u.aMaterno, u.correo, this.colegioDe(u)]
+          .filter(Boolean)
+          .join(' '),
       );
       return nombre.includes(texto) || (!!textoRut && limpiarRut(u.rutUsuario).includes(textoRut));
     });
@@ -185,6 +188,13 @@ export class GestionUsuariosComponent implements OnInit {
       u.idUsuario !== this.idPropio() &&
       this.puedeGestionar(u)
     );
+  }
+
+  /** Solo el Administrador ve gente de varios colegios: a los demás no les
+   *  aporta, todos serían del suyo. */
+  colegioDe(u: UsuarioListado): string | null {
+    if (this.authService.usuario()?.idRol !== Rol.ADMINISTRADOR) return null;
+    return u.colegio?.nomColegio ?? null;
   }
 
   esEstudiante(u: UsuarioListado) {

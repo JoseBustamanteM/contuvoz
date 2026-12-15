@@ -33,7 +33,9 @@
         <h2 id="t-datos" class="etiqueta">Mis datos</h2>
         <dl class="datos">
           <div class="datos__fila"><dt>RUT</dt><dd>{{ rut() }}</dd></div>
-          <div class="datos__fila"><dt>Colegio</dt><dd>{{ u.colegio.nomColegio }}</dd></div>
+          @if (u.colegio) {
+            <div class="datos__fila"><dt>Colegio</dt><dd>{{ u.colegio.nomColegio }}</dd></div>
+          }
           @if (u.correo) {
             <div class="datos__fila"><dt>Correo</dt><dd>{{ u.correo }}</dd></div>
           }
@@ -41,7 +43,9 @@
         <p class="nota">
           {{ esEstudiante()
              ? '¿Algo está mal? Cuéntale a tu profesor o profesora.'
-             : '¿Algún dato está mal? Pídele al administrador de tu colegio que lo corrija.' }}
+             : u.colegio
+               ? '¿Algún dato está mal? Pídele al administrador de tu colegio que lo corrija.'
+               : 'Puedes corregir tus datos en Usuarios.' }}
         </p>
       </section>
 

@@ -2,7 +2,7 @@ import { Routes } from '@angular/router';
 import { HomePageComponent } from './pages/homePage/homePage.component';
 import { LoginComponent } from './pages/login/login.component';
 import { authGuard, invitadoGuard } from './guards/auth.guard';
-import { rolGuard } from './guards/rol.guard';
+import { administradorGuard, rolGuard } from './guards/rol.guard';
 
 // Login e inicio van en el paquete principal (son lo primero que se ve). El
 // resto se carga al entrar: así MediaPipe (Comunícate) no se descarga hasta
@@ -62,6 +62,14 @@ export const routes: Routes = [
         (m) => m.GestionUsuariosComponent,
       ),
     canActivate: [authGuard, rolGuard],
+  },
+  {
+    path: 'gestion-colegios',
+    loadComponent: () =>
+      import('./pages/gestion-colegios/gestion-colegios.component').then(
+        (m) => m.GestionColegiosComponent,
+      ),
+    canActivate: [authGuard, administradorGuard],
   },
   {
     path: '**',

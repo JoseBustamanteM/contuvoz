@@ -11,6 +11,9 @@ export interface Recurso {
   tienePdf: boolean;
   /** Si el usuario actual puede editarlo o eliminarlo (lo decide el servidor). */
   puedeCambiar: boolean;
+  /** Solo le llega al Administrador, que ve los de todos: de qué colegio es.
+   *  null = lo subió un Administrador y lo ven todos los colegios. */
+  colegio?: string | null;
 }
 
 /** Lo que se envía al subir o editar. */

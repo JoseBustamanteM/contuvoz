@@ -1,6 +1,7 @@
 
 <div class="pagina">
   <div class="contenedor">
+    <app-pestanas-admin />
 
     <!-- Cabecera -->
     <header class="cabecera">
@@ -149,6 +150,7 @@
                         @if (u.idUsuario === idPropio()) { <span class="tu">(tú)</span> }
                       </span>
                       <span class="persona__correo">{{ u.correo }}</span>
+                      @if (colegioDe(u); as colegio) { <span class="persona__correo">🏫 {{ colegio }}</span> }
                       @if (esEstudiante(u)) {
                         <ng-container *ngTemplateOutlet="vinculosFila; context: { $implicit: u }" />
                       }
@@ -207,6 +209,7 @@
                   @if (u.idUsuario === idPropio()) { <span class="tu">(tú)</span> }
                 </span>
                 <span class="persona__correo">{{ u.correo }}</span>
+                @if (colegioDe(u); as colegio) { <span class="persona__correo">🏫 {{ colegio }}</span> }
               </div>
             </div>
 

@@ -130,13 +130,13 @@ DROP TABLE IF EXISTS `colegio`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
 CREATE TABLE `colegio` (
-  `id_colegio` int(11) NOT NULL,
+  `id_colegio` int(11) NOT NULL AUTO_INCREMENT,
   `nom_colegio` varchar(200) NOT NULL,
-  `direc_colegio` varchar(255) NOT NULL,
+  `direc_colegio` varchar(255) DEFAULT NULL,
   `colegio_normal` tinyint(1) NOT NULL CHECK (`colegio_normal` in (0,1)),
   `activo` tinyint(1) NOT NULL DEFAULT 1 CHECK (`activo` in (0,1)),
   `fecha_registro` datetime NOT NULL DEFAULT current_timestamp(),
-  `id_comuna` int(11) NOT NULL,
+  `id_comuna` int(11) DEFAULT NULL,
   PRIMARY KEY (`id_colegio`),
   KEY `idx_colegio_comuna` (`id_comuna`),
   CONSTRAINT `colegio_ibfk_1` FOREIGN KEY (`id_comuna`) REFERENCES `comuna` (`id_comuna`) ON UPDATE CASCADE
@@ -381,14 +381,14 @@ DROP TABLE IF EXISTS `usuario`;
 CREATE TABLE `usuario` (
   `id_usuario` int(11) NOT NULL AUTO_INCREMENT,
   `id_rol` int(11) NOT NULL,
-  `id_colegio` int(11) NOT NULL,
+  `id_colegio` int(11) DEFAULT NULL COMMENT 'NULL solo para el Administrador (rol 1)',
   `rut_usuario` varchar(20) NOT NULL,
   `clave_hash` varchar(255) NOT NULL,
   `debe_cambiar_clave` tinyint(1) NOT NULL DEFAULT 0 COMMENT '1 = debe cambiar la clave que le dieron antes de seguir',
   `primer_nombre` varchar(100) NOT NULL,
-  `segundo_nombre` varchar(100) NOT NULL,
+  `segundo_nombre` varchar(100) DEFAULT NULL,
   `a_paterno` varchar(100) NOT NULL,
-  `a_materno` varchar(100) NOT NULL,
+  `a_materno` varchar(100) DEFAULT NULL,
   `telefono_usuario` varchar(20) DEFAULT NULL,
   `correo` varchar(150) DEFAULT NULL,
   `url_avatar` varchar(255) DEFAULT NULL,

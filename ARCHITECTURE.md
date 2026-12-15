@@ -31,7 +31,7 @@ browser; the server stores results and computes the dashboard from them.
 
 | Id | Role | Can |
 |----|------|-----|
-| 1 | Administrador | Everything, across schools |
+| 1 | Administrador | Everything, across schools; creates the schools |
 | 2 | Admin. Colegio | Manage users and links within their school |
 | 3 | Profesor | Create guardians and students (auto-linked as their teacher), link guardians to their own students |
 | 4 | Apoderado (guardian) | Follow their linked children |
@@ -236,13 +236,18 @@ All routes live under the global prefix **`/api`** (`main.ts`).
   UTC, so an activity at 21:30 would otherwise fall on the next day.
 
 #### Schools — `src/colegios/`
-- `GET /api/colegios` for the admin's school selector. Geography: País → Región
-  → Ciudad → Comuna → Colegio.
+- `GET/POST /api/colegios`, `PATCH/DELETE /api/colegios/:id`, Administrador only
+  (page `gestion-colegios`, a tab next to Usuarios). A school with users cannot
+  be deleted (409). `id_comuna` is optional: the comuna goes in the address.
+- The Administrador runs the app and belongs to no school
+  (`usuario.id_colegio` is NULL only for role 1; `UsuariosService` enforces it).
+  Moving someone to another school needs no current links.
 
 #### Library — `src/biblioteca/`
 - `GET /api/biblioteca`, `GET /api/biblioteca/:id/imagen`, `GET …/:id/pdf`:
   any signed-in user, only resources uploaded by someone of their own school
-  (other schools' ids answer 404).
+  (other schools' ids answer 404). The Administrador has no school: sees every
+  resource, and what they upload is for all schools.
 - `POST /api/biblioteca`, `PATCH …/:id` (multipart: texts + `imagen` ≤4 MB,
   `pdf` ≤20 MB), `DELETE …/:id`: teachers and admins. Teachers change only their
   own resources; admins, all of their school's. Each resource needs an image, a

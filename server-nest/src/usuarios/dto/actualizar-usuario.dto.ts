@@ -23,6 +23,10 @@ export class ActualizarUsuarioDto {
   idRol?: number;
 
   @IsOptional()
+  @IsInt()
+  idColegio?: number;   // solo lo puede cambiar el Administrador
+
+  @IsOptional()
   @IsRut()
   rutUsuario?: string;
 
@@ -37,20 +41,23 @@ export class ActualizarUsuarioDto {
   @Length(1, 100)
   primerNombre?: string;
 
+  // Opcionales: "" o null los borra.
+  @VacioANull()
   @IsOptional()
   @IsString()
   @Length(1, 100)
-  segundoNombre?: string;
+  segundoNombre?: string | null;
 
   @IsOptional()
   @IsString()
   @Length(1, 100)
   aPaterno?: string;
 
+  @VacioANull()
   @IsOptional()
   @IsString()
   @Length(1, 100)
-  aMaterno?: string;
+  aMaterno?: string | null;
 
   // undefined = no se cambia; "" o null = se borra (solo permitido si el
   // usuario queda como ESTUDIANTE, lo valida UsuariosService).

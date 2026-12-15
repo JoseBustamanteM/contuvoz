@@ -81,6 +81,7 @@ Los scripts no incluyen usuarios. El primer administrador se crea después de co
 | `2026-12-15_biblioteca_sin_imagen.sql` | `archivo_biblioteca`: la imagen y el PDF son opcionales, pero debe haber al menos uno |
 | `2026-12-15_biblioteca_tema.sql` | Columna `tema` en `archivo_biblioteca` (se quita con `cambios/revertir/`) |
 | `2026-12-15_auditoria_sin_fk.sql` | Los ids de usuario de `auditoria` dejan de ser claves foráneas: el registro se conserva al eliminar un usuario |
+| `2026-12-15_admin_sin_colegio.sql` | El Administrador queda sin colegio (`id_colegio` NULL), segundo nombre y apellido materno opcionales, y `colegio` numera sus ids (se crean desde la app) |
 
 ```bash
 mariadb -u root -p nest_db < "script DB + insert/cambios/2026-10-06_vinculo_estudiante.sql"
@@ -101,6 +102,7 @@ mariadb -u root -p nest_db < "script DB + insert/cambios/2026-12-15_biblioteca_d
 mariadb -u root -p nest_db < "script DB + insert/cambios/2026-12-15_biblioteca_sin_imagen.sql"
 mariadb -u root -p nest_db < "script DB + insert/cambios/2026-12-15_biblioteca_tema.sql"
 mariadb -u root -p nest_db < "script DB + insert/cambios/2026-12-15_auditoria_sin_fk.sql"
+mariadb -u root -p nest_db < "script DB + insert/cambios/2026-12-15_admin_sin_colegio.sql"
 ```
 
 Luego, en `server-nest`, `npx prisma generate`.

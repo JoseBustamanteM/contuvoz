@@ -23,7 +23,7 @@ export class CrearUsuarioDto {
 
   @IsOptional()
   @IsInt()
-  idColegio?: number;   // solo lo usa el Administrador
+  idColegio?: number;   // solo lo usa el Administrador; se ignora si el rol es Administrador
 
   @IsRut()
   rutUsuario!: string;
@@ -39,17 +39,21 @@ export class CrearUsuarioDto {
   @Length(1, 100)
   primerNombre!: string;
 
+  @VacioANull()
+  @IsOptional()
   @IsString()
   @Length(1, 100)
-  segundoNombre!: string;
+  segundoNombre?: string | null;
 
   @IsString()
   @Length(1, 100)
   aPaterno!: string;
 
+  @VacioANull()
+  @IsOptional()
   @IsString()
   @Length(1, 100)
-  aMaterno!: string;
+  aMaterno?: string | null;
 
   // Correo y teléfono son opcionales para un ESTUDIANTE y obligatorios para
   // los demás roles: esa regla depende del rol y la aplica UsuariosService.

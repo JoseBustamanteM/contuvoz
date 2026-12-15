@@ -12,7 +12,10 @@ export type AccionAuditoria =
   | 'deshabilitar_vinculo'
   | 'subir_recurso'
   | 'editar_recurso'
-  | 'eliminar_recurso';
+  | 'eliminar_recurso'
+  | 'crear_colegio'
+  | 'editar_colegio'
+  | 'eliminar_colegio';
 
 export interface RegistroAuditoria {
   /** Quién hizo el cambio. */

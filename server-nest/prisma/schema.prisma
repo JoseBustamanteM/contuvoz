@@ -62,14 +62,14 @@ model Comuna {
 }
 
 model Colegio {
-  idColegio     Int       @id @map("id_colegio")
+  idColegio     Int       @id @default(autoincrement()) @map("id_colegio")
   nomColegio    String    @map("nom_colegio") @db.VarChar(200)
-  direcColegio  String    @map("direc_colegio") @db.VarChar(255)
+  direcColegio  String?   @map("direc_colegio") @db.VarChar(255)
   colegioNormal Boolean   @map("colegio_normal")
   activo        Boolean   @default(true)
   fechaRegistro DateTime  @default(now()) @map("fecha_registro") @db.DateTime(0)
-  idComuna      Int       @map("id_comuna")
-  comuna        Comuna    @relation(fields: [idComuna], references: [idComuna], map: "colegio_ibfk_1")
+  idComuna      Int?      @map("id_comuna")
+  comuna        Comuna?   @relation(fields: [idComuna], references: [idComuna], map: "colegio_ibfk_1")
   usuarios      Usuario[]
 
   @@index([idComuna], map: "idx_colegio_comuna")
@@ -88,15 +88,16 @@ model TipoActividad {
 model Usuario {
   idUsuario              Int                 @id @default(autoincrement()) @map("id_usuario")
   idRol                  Int                 @map("id_rol")
-  idColegio              Int                 @map("id_colegio")
+  /// NULL justo para el Administrador (lo exige UsuariosService): no es de un colegio.
+  idColegio              Int?                @map("id_colegio")
   rutUsuario             String              @unique(map: "rut_usuario") @map("rut_usuario") @db.VarChar(20)
   claveHash              String              @map("clave_hash") @db.VarChar(255)
   /// Adulto con una clave que le dio otro: debe cambiarla antes de seguir.
   debeCambiarClave       Boolean             @default(false) @map("debe_cambiar_clave")
   primerNombre           String              @map("primer_nombre") @db.VarChar(100)
-  segundoNombre          String              @map("segundo_nombre") @db.VarChar(100)
+  segundoNombre          String?             @map("segundo_nombre") @db.VarChar(100)
   aPaterno               String              @map("a_paterno") @db.VarChar(100)
-  aMaterno               String              @map("a_materno") @db.VarChar(100)
+  aMaterno               String?             @map("a_materno") @db.VarChar(100)
   /// Opcional solo para estudiantes (lo exige el backend a los adultos).
   telefonoUsuario        String?             @map("telefono_usuario") @db.VarChar(20)
   correo                 String?             @unique(map: "correo") @db.VarChar(150)
@@ -110,7 +111,7 @@ model Usuario {
   archivos               ArchivoBiblioteca[]
   sesiones               Sesion[]
   sesionTokens           SesionToken[]
-  colegio                Colegio             @relation(fields: [idColegio], references: [idColegio], map: "usuario_ibfk_1")
+  colegio                Colegio?            @relation(fields: [idColegio], references: [idColegio], map: "usuario_ibfk_1")
   rol                    Rol                 @relation(fields: [idRol], references: [idRol], map: "usuario_ibfk_2")
   creador                Usuario             @relation("UsuarioCreador", fields: [creadoPor], references: [idUsuario], map: "usuario_ibfk_3")
   usuariosCreados        Usuario[]           @relation("UsuarioCreador")

@@ -83,19 +83,11 @@ async function preguntarHasta(
 const obligatorio = (max: number) => (v: string) =>
   !v ? 'Este campo es obligatorio' : v.length > max ? `Máximo ${max} caracteres` : null;
 
+const opcional = (max: number) => (v: string) =>
+  v.length > max ? `Máximo ${max} caracteres` : null;
+
 async function main() {
   console.log('\nCrear usuario Administrador de ConTuVoz\n');
-
-  const colegios = await prisma.colegio.findMany({
-    where: { activo: true },
-    select: { idColegio: true, nomColegio: true },
-    orderBy: { idColegio: 'asc' },
-  });
-  if (colegios.length === 0) {
-    throw new Error(
-      'No hay colegios activos. Carga primero script DB + insert/02_datos_base.sql',
-    );
-  }
 
   const rut = limpiarRut(
     await preguntarHasta('RUT (ej. 11.111.111-1): ', (v) =>
@@ -103,25 +95,13 @@ async function main() {
     ),
   );
   const primerNombre = await preguntarHasta('Primer nombre: ', obligatorio(100));
-  // Todos obligatorios, como en CrearUsuarioDto: si quedaran vacíos, el
-  // formulario de edición de Gestión de usuarios no dejaría guardar al admin.
-  const segundoNombre = await preguntarHasta('Segundo nombre: ', obligatorio(100));
+  const segundoNombre = await preguntarHasta('Segundo nombre (opcional): ', opcional(100));
   const aPaterno = await preguntarHasta('Apellido paterno: ', obligatorio(100));
-  const aMaterno = await preguntarHasta('Apellido materno: ', obligatorio(100));
+  const aMaterno = await preguntarHasta('Apellido materno (opcional): ', opcional(100));
   const correo = await preguntarHasta('Correo: ', (v) =>
     /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) ? null : 'Correo no válido',
   );
   const telefono = await preguntarHasta('Teléfono: ', obligatorio(20));
-
-  let idColegio = colegios[0].idColegio;
-  if (colegios.length > 1) {
-    console.log('\nColegios:');
-    for (const c of colegios) console.log(`  ${c.idColegio}. ${c.nomColegio}`);
-    const elegido = await preguntarHasta('Id del colegio: ', (v) =>
-      colegios.some((c) => c.idColegio === Number(v)) ? null : 'Elige un id de la lista',
-    );
-    idColegio = Number(elegido);
-  }
 
   const password = await preguntarHasta(
     'Contraseña (mínimo 8 caracteres): ',
@@ -163,13 +143,13 @@ async function main() {
     data: {
       idUsuario: idNuevo,
       idRol: ID_ROL_ADMINISTRADOR,
-      idColegio,
+      idColegio: null, // administra la app, no es de un colegio
       rutUsuario: rut,
       claveHash,
       primerNombre,
-      segundoNombre,
+      segundoNombre: segundoNombre || null,
       aPaterno,
-      aMaterno,
+      aMaterno: aMaterno || null,
       telefonoUsuario: telefono,
       correo,
       creadoPor: creador?.idUsuario ?? idNuevo,

@@ -26,6 +26,7 @@ const SELECT_RECURSO = {
   idUsuario: true,
   imagenUrl: true,
   rutaArchivoUrl: true,
+  usuario: { select: { idColegio: true, colegio: { select: { nomColegio: true } } } },
 } as const satisfies Prisma.ArchivoBibliotecaSelect;
 
 type Fila = Prisma.ArchivoBibliotecaGetPayload<{ select: typeof SELECT_RECURSO }>;
@@ -35,11 +36,14 @@ type Fila = Prisma.ArchivoBibliotecaGetPayload<{ select: typeof SELECT_RECURSO }
  *
  * | Acción            | Quién                                                    |
  * |-------------------|----------------------------------------------------------|
- * | Ver               | Todos, solo lo que subió gente de su mismo colegio       |
+ * | Ver               | Lo de su colegio y lo que subió un Administrador ·       |
+ * |                   | el Administrador, lo de todos                            |
  * | Subir             | Profesor · Admin. Colegio · Administrador                |
- * | Editar y eliminar | Profesor, lo suyo · los administradores, lo de su colegio |
+ * | Editar y eliminar | Profesor, lo suyo · Admin. Colegio, lo de su colegio ·   |
+ * |                   | Administrador, todo                                      |
  *
- * El colegio de un recurso es el de quien lo subió. Un recurso de otro colegio
+ * El colegio de un recurso es el de quien lo subió. El Administrador no tiene
+ * colegio: lo que sube es para todos. Un recurso de otro colegio
  * responde 404, igual que uno que no existe.
  */
 @Injectable()
@@ -56,7 +60,7 @@ export class BibliotecaService {
 
   async listar(actor: UsuarioToken) {
     const filas = await this.prisma.archivoBiblioteca.findMany({
-      where: { usuario: { idColegio: await this.colegioDe(actor) } },
+      where: await this.visiblesPara(actor),
       select: SELECT_RECURSO,
       orderBy: [{ fechaSubido: 'desc' }, { idArchivo: 'desc' }],
     });
@@ -163,17 +167,18 @@ export class BibliotecaService {
 
   // ── Permisos ─────────────────────────────────────────────
 
-  private async colegioDe(actor: UsuarioToken): Promise<number> {
+  private async visiblesPara(actor: UsuarioToken): Promise<Prisma.ArchivoBibliotecaWhereInput> {
+    if (actor.idRol === Rol.ADMINISTRADOR) return {};
     const { idColegio } = await this.prisma.usuario.findUniqueOrThrow({
       where: { idUsuario: actor.idUsuario },
       select: { idColegio: true },
     });
-    return idColegio;
+    return { usuario: { OR: [{ idColegio }, { idColegio: null }] } };
   }
 
   private async buscar(actor: UsuarioToken, id: number): Promise<Fila> {
     const fila = await this.prisma.archivoBiblioteca.findFirst({
-      where: { idArchivo: id, usuario: { idColegio: await this.colegioDe(actor) } },
+      where: { idArchivo: id, ...(await this.visiblesPara(actor)) },
       select: SELECT_RECURSO,
     });
     if (!fila) throw new NotFoundException('El recurso no existe');
@@ -189,7 +194,9 @@ export class BibliotecaService {
   }
 
   private puedeCambiar(actor: UsuarioToken, fila: Fila): boolean {
-    if (actor.idRol === Rol.ADMINISTRADOR || actor.idRol === Rol.ADMIN_COLEGIO) return true;
+    if (actor.idRol === Rol.ADMINISTRADOR) return true;
+    // Lo que subió un Administrador lo usan también los demás colegios.
+    if (actor.idRol === Rol.ADMIN_COLEGIO) return fila.usuario.idColegio !== null;
     return actor.idRol === Rol.PROFESOR && fila.idUsuario === actor.idUsuario;
   }
 
@@ -206,6 +213,8 @@ export class BibliotecaService {
       tieneImagen: f.imagenUrl !== null,
       tienePdf: f.rutaArchivoUrl !== null,
       puedeCambiar: this.puedeCambiar(actor, f),
+      // Solo el Administrador ve recursos de varios colegios. null = para todos.
+      ...(actor.idRol === Rol.ADMINISTRADOR ? { colegio: f.usuario.colegio?.nomColegio ?? null } : {}),
     };
   }
 
